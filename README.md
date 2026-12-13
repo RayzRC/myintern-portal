@@ -1,0 +1,131 @@
+# MyIntern - Student Industrial Training Portal
+
+KK34703 Web Engineering | Individual Project (Modules 1-4)
+Name: RAYZELL RYVEN CHAU Matric No.: BI24110272 Semester: 1 2026/2027
+
+## Overview
+
+MyIntern is a mobile-first web application that helps students prepare for
+industrial training: register, check eligibility, browse companies, and
+submit a placement with an offer letter.
+
+## Tech stack
+
+- **Frontend:** Vue 3 (CDN), custom CSS (light and dark mode)
+- **Backend:** PHP 8 REST API (PDO)
+- **Database:** MySQL (`myintern_project`)
+- **Server:** XAMPP (Apache + MySQL)
+
+## Setup
+
+1. Install XAMPP and start **Apache** and **MySQL**.
+2. Copy this folder to `C:\xampp\htdocs\myIntern`.
+3. In phpMyAdmin, import `database/schema.sql` (this creates `myintern_project`).
+4. Check `api/config.php` (defaults: user `root`, empty password).
+5. Open **http://localhost/myIntern/** (do not use Live Server; it cannot run PHP).
+
+## Demo account
+
+| Email            | Password  | Matric No. |
+| ---------------- | --------- | ---------- |
+| demo@example.com | Demo12345 | BI23110099 |
+
+## Modules
+
+| #   | Module                   | What it does                                                    |
+| --- | ------------------------ | --------------------------------------------------------------- |
+| 1   | User and Student Profile | Register, login (email or matric), logout, edit profile         |
+| 2   | Eligibility              | Course checklist, credit hours, PDF transcript upload           |
+| 3   | Company Directory        | Browse and search training companies                            |
+| 4   | Placement                | Choose company, position and dates, upload offer letter, submit |
+
+The Dashboard page summarises eligibility, transcript, placement and offer letter status.
+
+### Eligibility rule
+
+A student is eligible when **all** of these are true:
+
+- every course in the checklist is ticked (31 faculty-core and programme-core
+  courses of the Software Engineering structure, Semesters 1-7),
+- credit hours passed are at least **110** (constant `MIN_CREDIT_HOURS` in
+  `api/api.php`, following the BLI-2 form and the Lab 0 workflow),
+- an academic transcript (PDF) is uploaded.
+
+A placement can only be submitted when the student is eligible and has
+uploaded an offer letter. Each student has one placement. An approved
+placement cannot be changed.
+
+## API endpoints
+
+| Method         | Endpoint                     | Purpose                                     |
+| -------------- | ---------------------------- | ------------------------------------------- |
+| POST           | /api/auth/register           | Create account                              |
+| POST           | /api/auth/login              | Log in                                      |
+| GET            | /api/auth/me                 | Current user                                |
+| POST           | /api/auth/logout             | Log out                                     |
+| GET, PUT       | /api/profile                 | View / update profile                       |
+| GET            | /api/companies?search=       | List / search companies                     |
+| GET, PUT       | /api/eligibility             | Checklist, credit hours, eligibility result |
+| POST           | /api/documents/transcript    | Upload transcript (PDF)                     |
+| POST           | /api/documents/offer_letter  | Upload offer letter (PDF)                   |
+| GET            | /api/documents/{id}/download | Download own document                       |
+| GET, POST, PUT | /api/placement               | View / submit / update placement            |
+
+All responses are JSON: `{ "success": true/false, "message": "...", "data": ... }`
+
+## Database tables
+
+`users`, `courses`, `student_courses`, `documents`, `companies`, `placements`
+
+## Security features
+
+- Passwords hashed with `password_hash()` / `password_verify()`
+- PDO prepared statements for all queries (SQL injection)
+- Vue `{{ }}` output escaping (XSS)
+- Session login, `session_regenerate_id()` on login, HttpOnly cookie
+- User id always taken from the session, never from the request (ownership checks)
+- PDF upload validation: extension, real MIME type, `%PDF-` signature, 2 MB limit
+- Random stored file names; files are not in a public URL and are served
+  only through the API after an ownership check (`uploads/.htaccess` denies direct access)
+- Server errors are logged and shown to the user as a generic message
+
+## Project structure
+
+```
+myIntern/
+├── index.html        Vue app shell and views
+├── app.js            Vue logic and API calls
+├── styles.css        Custom styles (light/dark mode)
+├── test.http         API tests (VS Code REST Client)
+├── api/
+│   ├── api.php       Router and helpers
+│   ├── config.php    Database connection
+│   └── routes/       auth, profile, companies, eligibility, documents, placement
+├── uploads/          Uploaded PDFs (access denied by .htaccess)
+└── database/schema.sql
+```
+
+## Customisation
+
+- Own system name and `MI` logo badge
+- Custom colour palette and dark mode (from my own Lab 1 design)
+- Custom dashboard, forms and layouts; no ready-made template used
+  [add anything else you changed]
+
+## Notes and limitations
+
+- Course list and company list are sample data; in a full system the
+  coordinator would manage them (group project scope).
+- Academic supervisor, industrial supervisor and coordinator roles, logbook
+  and document modules (5-8) are part of the group project.
+
+## AI usage
+
+[Edit so it matches what you really did.]
+I used a generative AI assistant (Claude) as a coding helper. It helped me
+plan the modules and database schema, draft PHP API routes, Vue components
+and CSS, and debug errors. The labs (Labs 1-6) were the base for the
+structure, the REST API approach and the Vue + PHP architecture.
+I reviewed and tested each module (including invalid inputs, wrong file
+types and access control), adapted the code to my project, and
+[customised ... in my own words]. I can explain how every part works.

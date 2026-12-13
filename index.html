@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MyIntern | Industrial Training Portal</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">MI</div>
+        <div class="brand-text">
+          <h1>MyIntern</h1>
+          <p class="brand-subtitle">Industrial Training Portal</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Main navigation" v-if="user">
+        <button type="button" class="nav-btn" v-for="n in navItems" :key="n.key"
+                :class="{active: view === n.key}" @click="go(n.key)">
+          <span aria-hidden="true">{{ n.icon }}</span>
+          <span>{{ n.label }}</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle-btn" @click="toggleTheme" aria-label="Toggle dark mode">
+          <span aria-hidden="true">{{ isDark ? '☀️' : '🌙' }}</span>
+          <span class="theme-text">{{ isDark ? 'Light Mode' : 'Dark Mode' }}</span>
+        </button>
+        <div class="user-chip" v-if="user">
+          <span class="user-avatar" aria-hidden="true">🎓</span>
+          <div class="user-info">
+            <span class="user-name">{{ user.full_name }}</span>
+            <span class="user-matric">{{ user.matric_no }}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" v-if="user" @click="logout">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="app-main">
+    <div class="app-container">
+
+      <p v-if="notice" class="notice">{{ notice }}</p>
+      <ul v-if="errors.length" class="error-list">
+        <li v-for="e in errors" :key="e">{{ e }}</li>
+      </ul>
+
+      <p v-if="checking" class="state loading">Loading...</p>
+
+      <!-- LOGIN -->
+      <section v-else-if="view==='login'" class="panel auth-panel">
+        <div class="section-header">
+          <div>
+            <h2>Welcome back</h2>
+            <p class="section-description">Log in to manage your industrial training</p>
+          </div>
+        </div>
+        <form @submit.prevent="doLogin">
+          <label for="login">Email or Matric No.</label>
+          <input id="login" v-model="loginForm.login" required>
+          <label for="lpass">Password</label>
+          <input id="lpass" type="password" v-model="loginForm.password" required>
+          <button class="btn" :disabled="busy">{{ busy ? 'Logging in...' : 'Login' }}</button>
+        </form>
+        <p class="small">No account yet? <a href="#" @click.prevent="go('register')">Register</a></p>
+      </section>
+
+      <!-- REGISTER -->
+      <section v-else-if="view==='register'" class="panel auth-panel">
+        <div class="section-header">
+          <div>
+            <h2>Student Registration</h2>
+            <p class="section-description">Create your MyIntern account</p>
+          </div>
+        </div>
+        <form @submit.prevent="doRegister">
+          <div class="form-grid">
+            <div class="field">
+              <label for="matric">Matric No.</label>
+              <input id="matric" v-model="regForm.matric_no" placeholder="BI23110001" required>
+            </div>
+            <div class="field">
+              <label for="rname">Full Name</label>
+              <input id="rname" v-model="regForm.full_name" required>
+            </div>
+            <div class="field">
+              <label for="remail">Email</label>
+              <input id="remail" type="email" v-model="regForm.email" required>
+            </div>
+            <div class="field">
+              <label for="rphone">Mobile Number</label>
+              <input id="rphone" type="tel" v-model="regForm.phone" placeholder="0123456789" required>
+            </div>
+            <div class="field">
+              <label for="rprog">Programme</label>
+              <select id="rprog" v-model="regForm.programme" required>
+                <option value="" disabled>Select programme</option>
+                <option v-for="p in programmes" :key="p">{{ p }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rsem">Current Semester</label>
+              <input id="rsem" type="number" min="1" max="12" v-model.number="regForm.semester" required>
+            </div>
+            <div class="field">
+              <label for="rpass">Password (min 8 characters)</label>
+              <input id="rpass" type="password" v-model="regForm.password" required>
+            </div>
+            <div class="field">
+              <label for="rconf">Confirm Password</label>
+              <input id="rconf" type="password" v-model="regForm.confirm" required>
+            </div>
+          </div>
+          <button class="btn" :disabled="busy">{{ busy ? 'Registering...' : 'Register' }}</button>
+        </form>
+        <p class="small">Already registered? <a href="#" @click.prevent="go('login')">Login</a></p>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section v-else-if="view==='dashboard' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Welcome, {{ user.full_name }}</h2>
+            <p class="section-description">Your industrial training progress at a glance</p>
+          </div>
+          <span class="pill">{{ user.programme }} &bull; Semester {{ user.semester }}</span>
+        </div>
+
+        <p v-if="loadingElig || loadingPlc" class="state loading">Loading your progress...</p>
+
+        <div v-else class="overview-cards-grid">
+          <div class="metric-card card-blue">
+            <div class="card-icon" aria-hidden="true">📚</div>
+            <div class="card-content">
+              <span class="metric-label">Course Checklist</span>
+              <p class="metric-value">{{ elig.done }} / {{ elig.total }}</p>
+              <div class="progress-bar-bg" aria-hidden="true">
+                <div class="progress-bar-fill" :style="{ width: eligPct + '%' }"></div>
+              </div>
+              <p class="metric-subtext">{{ eligPct }}% of required courses completed</p>
+            </div>
+          </div>
+
+          <div class="metric-card card-purple">
+            <div class="card-icon" aria-hidden="true">📄</div>
+            <div class="card-content">
+              <span class="metric-label">Academic Transcript</span>
+              <p class="metric-value">{{ elig.transcript ? 'Uploaded' : 'Missing' }}</p>
+              <span class="metric-badge" :class="elig.transcript ? 'badge ok' : 'badge warn'">
+                {{ elig.eligible ? 'Eligible for placement' : 'Not yet eligible' }}
+              </span>
+              <p class="metric-subtext">PDF, verified on upload</p>
+            </div>
+          </div>
+
+          <div class="metric-card card-green">
+            <div class="card-icon" aria-hidden="true">🏢</div>
+            <div class="card-content">
+              <span class="metric-label">Placement</span>
+              <p class="metric-value">{{ plc.placement ? plc.placement.status : 'Not submitted' }}</p>
+              <span class="metric-badge badge info" v-if="plc.placement">{{ plc.placement.company_name }}</span>
+              <p class="metric-subtext" v-if="plc.placement">{{ plc.placement.start_date }} to {{ plc.placement.end_date }}</p>
+              <p class="metric-subtext" v-else>Choose a company and submit your details</p>
+            </div>
+          </div>
+
+          <div class="metric-card card-amber">
+            <div class="card-icon" aria-hidden="true">✉️</div>
+            <div class="card-content">
+              <span class="metric-label">Offer Letter</span>
+              <p class="metric-value">{{ plc.offer_letter ? 'Uploaded' : 'Missing' }}</p>
+              <span class="metric-badge" :class="plc.offer_letter ? 'badge ok' : 'badge warn'">
+                {{ plc.offer_letter ? 'Ready to attach' : 'Required for placement' }}
+              </span>
+              <p class="metric-subtext">Company acceptance letter (PDF)</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="quick-actions" v-if="!loadingElig && !loadingPlc">
+          <button class="btn btn-ghost btn-sm" @click="go('eligibility')">Update eligibility</button>
+          <button class="btn btn-ghost btn-sm" @click="go('companies')">Browse companies</button>
+          <button class="btn btn-sm" @click="go('placement')">Manage placement</button>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section v-else-if="view==='profile' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>My Profile</h2>
+            <p class="section-description">Matric number and email cannot be changed</p>
+          </div>
+        </div>
+        <form @submit.prevent="saveProfile">
+          <div class="form-grid">
+            <div class="field">
+              <label>Matric No.</label>
+              <input :value="user.matric_no" readonly>
+            </div>
+            <div class="field">
+              <label>Email</label>
+              <input :value="user.email" readonly>
+            </div>
+            <div class="field">
+              <label for="pname">Full Name</label>
+              <input id="pname" v-model="profileForm.full_name" required>
+            </div>
+            <div class="field">
+              <label for="pphone">Mobile Number</label>
+              <input id="pphone" type="tel" v-model="profileForm.phone" required>
+            </div>
+            <div class="field">
+              <label for="pprog">Programme</label>
+              <select id="pprog" v-model="profileForm.programme" required>
+                <option v-for="p in programmes" :key="p">{{ p }}</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="psem">Current Semester</label>
+              <input id="psem" type="number" min="1" max="12" v-model.number="profileForm.semester" required>
+            </div>
+          </div>
+          <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Save Profile' }}</button>
+        </form>
+      </section>
+
+      <!-- COMPANIES -->
+      <section v-else-if="view==='companies' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Training Companies</h2>
+            <p class="section-description">Browse companies offering industrial training</p>
+          </div>
+        </div>
+
+        <form class="search" @submit.prevent="loadCompanies">
+          <input v-model="search" placeholder="Search name, area or location" aria-label="Search companies">
+          <button class="btn">Search</button>
+        </form>
+
+        <p v-if="loadingCompanies" class="state loading">Loading companies...</p>
+        <p v-else-if="companiesError" class="error-list">{{ companiesError }}</p>
+        <p v-else-if="companies.length === 0" class="state">No companies found.</p>
+
+        <div class="grid" v-else>
+          <article class="card company-card" v-for="c in companies" :key="c.id">
+            <div class="card-top">
+              <h3>{{ c.company_name }}</h3>
+              <span class="badge info">{{ c.company_nature }}</span>
+            </div>
+            <p class="muted">{{ c.core_business }}</p>
+            <div class="detail-row">
+              <span>🛠️ {{ c.training_area }}</span>
+              <span>📍 {{ c.location }}</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ELIGIBILITY -->
+      <section v-else-if="view==='eligibility' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Industrial Training Eligibility</h2>
+            <p class="section-description">Complete the checklist and upload your transcript</p>
+          </div>
+          <span class="badge" :class="elig.eligible ? 'ok' : 'warn'" v-if="!loadingElig">
+            {{ elig.eligible ? 'Eligible' : 'Not yet eligible' }}
+          </span>
+        </div>
+
+        <p v-if="loadingElig" class="state loading">Loading...</p>
+
+        <template v-else>
+
+          <div class="card">
+            <p><strong>{{ elig.done }} of {{ elig.total }}</strong> courses completed</p>
+            <div class="progress-bar-bg" aria-hidden="true">
+              <div class="progress-bar-fill" :style="{ width: eligPct + '%' }"></div>
+            </div>
+            <p class="metric-subtext">Credit hours: {{ elig.credit_hours ?? 0 }} / {{ elig.min_credit_hours }}</p>
+            <p class="metric-subtext">Transcript: {{ elig.transcript ? 'uploaded' : 'not uploaded' }}</p>
+        </div>
+
+          <form class="card" @submit.prevent="saveCourses">
+            <h3>Course Completion Checklist</h3>
+
+            <div class="check-actions">
+              <button type="button" class="btn btn-ghost btn-sm" @click="tickAll(true)">Tick all</button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="tickAll(false)">Clear</button>
+            </div>
+
+            <div class="check-list">
+              <label class="check" v-for="c in elig.courses" :key="c.id">
+                <input type="checkbox" v-model="c.completed">
+                {{ c.code }} - {{ c.name }}
+              </label>
+            </div>
+
+            <label for="credits">Total credit hours passed (see your Academic Progress Report)</label>
+            <input id="credits" type="number" min="0" max="200" v-model.number="elig.credit_hours" required>
+            <p class="muted">Minimum required: {{ elig.min_credit_hours }} credit hours</p>
+
+            <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Save Checklist' }}</button>
+          </form>
+
+          <div class="card">
+            <h3>Academic Transcript (PDF, max 2 MB)</h3>
+            <p v-if="elig.transcript" class="muted">
+              Uploaded:
+              <a :href="'api/documents/' + elig.transcript.id + '/download'" target="_blank">
+                {{ elig.transcript.original_name }}
+              </a>
+            </p>
+            <p v-else class="muted">No transcript uploaded yet.</p>
+            <input id="transcript-file" type="file" accept="application/pdf" @change="onFile">
+            <button class="btn" :disabled="busy || !file" @click="uploadTranscript">
+              {{ busy ? 'Uploading...' : 'Upload Transcript' }}
+            </button>
+          </div>
+        </template>
+      </section>
+
+      <!-- PLACEMENT -->
+      <section v-else-if="view==='placement' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Industrial Training Placement</h2>
+            <p class="section-description">Confirm your company and submit your offer letter</p>
+          </div>
+          <span class="badge"
+                v-if="plc.placement"
+                :class="plc.placement.status === 'Approved' ? 'ok' : plc.placement.status === 'Rejected' ? 'err' : 'warn'">
+            {{ plc.placement.status }}
+          </span>
+        </div>
+
+        <p v-if="loadingPlc" class="state loading">Loading...</p>
+
+        <template v-else>
+          <p v-if="!plc.eligible" class="error-list">
+            Complete the eligibility checklist and upload your transcript before submitting a placement.
+            <a href="#" @click.prevent="go('eligibility')">Go to Eligibility</a>
+          </p>
+
+          <div class="card" v-if="plc.placement">
+            <h3>Current Placement</h3>
+            <p><strong>{{ plc.placement.company_name }}</strong> - {{ plc.placement.position }}</p>
+            <p class="muted">{{ plc.placement.start_date }} to {{ plc.placement.end_date }}</p>
+          </div>
+
+          <div class="card">
+            <h3>Offer Letter (PDF, max 2 MB)</h3>
+            <p v-if="plc.offer_letter" class="muted">
+              Uploaded:
+              <a :href="'api/documents/' + plc.offer_letter.id + '/download'" target="_blank">
+                {{ plc.offer_letter.original_name }}
+              </a>
+            </p>
+            <p v-else class="muted">No offer letter uploaded yet.</p>
+            <input id="offer-file" type="file" accept="application/pdf" @change="onOfferFile">
+            <button class="btn" :disabled="busy || !offerFile" @click="uploadOffer">
+              {{ busy ? 'Uploading...' : 'Upload Offer Letter' }}
+            </button>
+          </div>
+
+          <form class="card" @submit.prevent="savePlacement">
+            <h3>{{ plc.placement ? 'Update Placement' : 'Submit Placement' }}</h3>
+            <fieldset :disabled="plc.placement && plc.placement.status === 'Approved'">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="pl-company">Company</label>
+                  <select id="pl-company" v-model="plcForm.company_id" required>
+                    <option value="" disabled>Select company</option>
+                    <option v-for="c in companyOptions" :key="c.id" :value="c.id">{{ c.company_name }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pl-pos">Position</label>
+                  <input id="pl-pos" v-model="plcForm.position" placeholder="Web Development Intern" required>
+                </div>
+                <div class="field">
+                  <label for="pl-start">Training Start Date</label>
+                  <input id="pl-start" type="date" v-model="plcForm.start_date" required>
+                </div>
+                <div class="field">
+                  <label for="pl-end">Training End Date</label>
+                  <input id="pl-end" type="date" v-model="plcForm.end_date" required>
+                </div>
+              </div>
+              <button class="btn" :disabled="busy || !plc.eligible">
+                {{ busy ? 'Saving...' : (plc.placement ? 'Update Placement' : 'Submit Placement') }}
+              </button>
+            </fieldset>
+          </form>
+        </template>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <p>MyIntern &bull; KK34703 Web Engineering &bull; Semester 1 2026/2027</p>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

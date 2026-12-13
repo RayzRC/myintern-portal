@@ -1,0 +1,310 @@
+const { createApp, ref, reactive, computed, onMounted } = Vue;
+
+// One helper for every API call
+async function api(path, options = {}) {
+  try {
+    const isForm = options.body instanceof FormData;
+    const res = await fetch(`api/${path}`, {
+      ...options,
+      headers: isForm ? {} : { 'Content-Type': 'application/json' },
+      body: options.body ? (isForm ? options.body : JSON.stringify(options.body)) : undefined
+    });
+    const json = await res.json();
+    return { status: res.status, ...json };
+  } catch (err) {
+    return { status: 0, success: false, message: 'Cannot reach the server. Is Apache running?', data: null };
+  }
+}
+
+createApp({
+  setup() {
+    const view = ref('login');
+    const user = ref(null);
+    const checking = ref(true);
+    const busy = ref(false);
+    const errors = ref([]);
+    const notice = ref('');
+
+    const navItems = [
+  { key: 'dashboard',   icon: '🏠', label: 'Dashboard' },
+  { key: 'profile',     icon: '👤', label: 'Profile' },
+  { key: 'companies',   icon: '🏢', label: 'Companies' },
+  { key: 'eligibility', icon: '✅', label: 'Eligibility' },
+  { key: 'placement',   icon: '📌', label: 'Placement' }
+  ];
+
+// Dark mode (same idea as my SMP dashboard, saved in localStorage)
+const isDark = ref(false);
+try { isDark.value = localStorage.getItem('myintern_theme') === 'dark'; } catch (e) {}
+document.body.classList.toggle('dark-mode', isDark.value);
+
+function toggleTheme() {
+  isDark.value = !isDark.value;
+  document.body.classList.toggle('dark-mode', isDark.value);
+  try { localStorage.setItem('myintern_theme', isDark.value ? 'dark' : 'light'); } catch (e) {}
+}
+
+    const programmes = [
+  'Software Engineering (HC00)',
+  'Network Engineering (HC05)',
+  'Multimedia Technology (HC12)',
+  'Business Computing (HC13)',
+  'Data Science (HC14)'
+];
+
+    const loginForm = reactive({ login: '', password: '' });
+    const regForm = reactive({ matric_no: '', full_name: '', email: '', phone: '', programme: '', semester: null, password: '', confirm: '' });
+    const profileForm = reactive({ full_name: '', phone: '', programme: '', semester: null });
+
+    const companies = ref([]);
+    const search = ref('');
+    const loadingCompanies = ref(false);
+    const companiesError = ref('');
+
+    const elig = reactive({ courses: [], total: 0, done: 0, credit_hours: null, min_credit_hours: 110, eligible: false, transcript: null });
+    const loadingElig = ref(false);
+    const file = ref(null);
+
+    const eligPct = computed(() => elig.total ? Math.round((elig.done / elig.total) * 100) : 0);
+
+    const plc = reactive({ placement: null, eligible: false, offer_letter: null });
+    const loadingPlc = ref(false);
+    const plcForm = reactive({ company_id: '', position: '', start_date: '', end_date: '' });
+    const companyOptions = ref([]);
+    const offerFile = ref(null);
+
+    function errorsFrom(res) {
+      return Array.isArray(res.data) ? res.data : [res.message];
+    }
+
+    function go(target) {
+      errors.value = [];
+      notice.value = '';
+      if (!user.value && ['dashboard', 'profile', 'companies', 'eligibility', 'placement'].includes(target)) target = 'login';
+      view.value = target;
+      if (target === 'dashboard') { loadEligibility(); loadPlacement(); }
+      if (target === 'profile') fillProfile();
+      if (target === 'companies') loadCompanies();
+      if (target === 'eligibility') loadEligibility();
+      if (target === 'placement') loadPlacement();
+    }
+
+    function fillProfile() {
+      Object.assign(profileForm, {
+        full_name: user.value.full_name,
+        phone: user.value.phone,
+        programme: user.value.programme,
+        semester: user.value.semester
+      });
+    }
+
+    async function checkSession() {
+      const res = await api('auth/me');
+      if (res.success) {
+        user.value = res.data;
+        go('dashboard');
+      }
+      checking.value = false;
+    }
+
+    async function doRegister() {
+      errors.value = [];
+      if (regForm.password !== regForm.confirm) {
+        errors.value = ['Passwords do not match'];
+        return;
+      }
+      busy.value = true;
+      const { confirm, ...payload } = regForm;
+      const res = await api('auth/register', { method: 'POST', body: payload });
+      busy.value = false;
+      if (res.success) {
+        Object.assign(regForm, { matric_no: '', full_name: '', email: '', phone: '', programme: '', semester: null, password: '', confirm: '' });
+        go('login');
+        notice.value = 'Registration successful. Please log in.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+    }
+
+    async function doLogin() {
+      errors.value = [];
+      busy.value = true;
+      const res = await api('auth/login', { method: 'POST', body: loginForm });
+      busy.value = false;
+      if (res.success) {
+        user.value = res.data;
+        loginForm.password = '';
+        go('dashboard');
+      } else {
+        errors.value = errorsFrom(res);
+      }
+    }
+
+    async function saveProfile() {
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('profile', { method: 'PUT', body: profileForm });
+      busy.value = false;
+      if (res.success) {
+        Object.assign(user.value, profileForm);
+        notice.value = 'Profile updated.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+    }
+
+    async function loadCompanies() {
+      loadingCompanies.value = true;
+      companiesError.value = '';
+      const res = await api('companies?search=' + encodeURIComponent(search.value));
+      loadingCompanies.value = false;
+      if (res.success) {
+        companies.value = res.data.items;
+      } else if (res.status === 401) {
+        user.value = null;
+        go('login');
+      } else {
+        companiesError.value = res.message;
+      }
+    }
+
+    async function loadEligibility() {
+  loadingElig.value = true;
+  const res = await api('eligibility');
+  loadingElig.value = false;
+  if (res.success) {
+    Object.assign(elig, res.data);
+  } else if (res.status === 401) {
+    user.value = null;
+    go('login');
+  } else {
+    errors.value = [res.message];
+  }
+}
+
+async function saveCourses() {
+  errors.value = [];
+  notice.value = '';
+  busy.value = true;
+  const ids = elig.courses.filter(c => c.completed).map(c => c.id);
+  const res = await api('eligibility', { method: 'PUT', body: { completed: ids, credit_hours: elig.credit_hours } });
+  busy.value = false;
+  if (res.success) {
+    notice.value = 'Checklist saved.';
+    loadEligibility();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+function onFile(e) {
+  file.value = e.target.files[0] || null;
+}
+
+async function uploadTranscript() {
+  errors.value = [];
+  notice.value = '';
+  if (!file.value) return;
+  if (file.value.type !== 'application/pdf') { errors.value = ['Please choose a PDF file']; return; }
+  if (file.value.size > 2 * 1024 * 1024) { errors.value = ['File is too large (max 2 MB)']; return; }
+
+  busy.value = true;
+  const fd = new FormData();
+  fd.append('file', file.value);
+  const res = await api('documents/transcript', { method: 'POST', body: fd });
+  busy.value = false;
+  if (res.success) {
+    notice.value = 'Transcript uploaded.';
+    file.value = null;
+    document.getElementById('transcript-file').value = '';
+    loadEligibility();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+async function loadPlacement() {
+  loadingPlc.value = true;
+  const [res, comp] = await Promise.all([api('placement'), api('companies')]);
+  loadingPlc.value = false;
+  if (res.status === 401) { user.value = null; go('login'); return; }
+  if (!res.success) { errors.value = [res.message]; return; }
+  Object.assign(plc, res.data);
+  if (comp.success) companyOptions.value = comp.data.items;
+  if (plc.placement) {
+    Object.assign(plcForm, {
+      company_id: plc.placement.company_id,
+      position: plc.placement.position,
+      start_date: plc.placement.start_date,
+      end_date: plc.placement.end_date
+    });
+  }
+}
+
+async function savePlacement() {
+  errors.value = [];
+  notice.value = '';
+  busy.value = true;
+  const method = plc.placement ? 'PUT' : 'POST';
+  const res = await api('placement', { method, body: { ...plcForm, company_id: Number(plcForm.company_id) } });
+  busy.value = false;
+  if (res.success) {
+    notice.value = 'Placement saved. Status: Submitted.';
+    loadPlacement();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+function onOfferFile(e) {
+  offerFile.value = e.target.files[0] || null;
+}
+
+async function uploadOffer() {
+  errors.value = [];
+  notice.value = '';
+  if (!offerFile.value) return;
+  if (offerFile.value.type !== 'application/pdf') { errors.value = ['Please choose a PDF file']; return; }
+  if (offerFile.value.size > 2 * 1024 * 1024) { errors.value = ['File is too large (max 2 MB)']; return; }
+
+  busy.value = true;
+  const fd = new FormData();
+  fd.append('file', offerFile.value);
+  const res = await api('documents/offer_letter', { method: 'POST', body: fd });
+  busy.value = false;
+  if (res.success) {
+    notice.value = 'Offer letter uploaded.';
+    offerFile.value = null;
+    document.getElementById('offer-file').value = '';
+    loadPlacement();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+    async function logout() {
+      await api('auth/logout', { method: 'POST' });
+      user.value = null;
+      go('login');
+    }
+
+    function tickAll(value) {
+  elig.courses.forEach(c => { c.completed = value; });
+}
+
+    onMounted(checkSession);
+
+    return {
+      view, user, checking, busy, errors, notice, programmes,
+      loginForm, regForm, profileForm,
+      companies, search, loadingCompanies, companiesError,
+      go, doRegister, doLogin, saveProfile, loadCompanies, logout,
+      elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
+      plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
+      navItems, isDark, toggleTheme, eligPct, tickAll
+
+      
+    };
+  }
+}).mount('#app');

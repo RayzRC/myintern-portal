@@ -1,0 +1,30 @@
+@base = http://localhost/myIntern/api
+
+### 1. Register
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "matric_no": "BI23110001",
+  "full_name": "Test Student",
+  "email": "test@example.com",
+  "phone": "0123456789",
+  "programme": "Software Engineering",
+  "semester": 5,
+  "password": "password123"
+}
+
+### 2. Login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "login": "test@example.com", "password": "password123" }
+
+### 3. Who am I
+GET {{base}}/auth/me
+
+### 4. Companies
+GET {{base}}/companies?search=digital
+
+### 5. Logout
+POST {{base}}/auth/logout
