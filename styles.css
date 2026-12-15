@@ -348,3 +348,5 @@ body.dark-mode .btn-ghost { color: var(--text-main); }
 .year-card { background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: .85rem 1rem; }
 .year-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .5rem; background: none; border: 0; padding: 0 0 .6rem; font: inherit; color: var(--text-main); cursor: pointer; text-align: left; }
 @media (min-width: 768px) { .year-cards { grid-template-columns: repeat(2, 1fr); } }
+
+.search .btn { flex-shrink: 0; white-space: nowrap; }
