@@ -218,7 +218,11 @@ async function uploadTranscript() {
     notice.value = 'Transcript uploaded.';
     file.value = null;
     document.getElementById('transcript-file').value = '';
-    loadEligibility();
+    const latest = await api('eligibility');
+    if (latest.success) {
+      elig.transcript = latest.data.transcript;
+      elig.eligible = latest.data.eligible;
+    }
   } else {
     errors.value = errorsFrom(res);
   }
@@ -283,11 +287,15 @@ async function uploadOffer() {
   }
 }
 
-    async function logout() {
-      await api('auth/logout', { method: 'POST' });
-      user.value = null;
-      go('login');
-    }
+ async function logout() {
+  await api('auth/logout', { method: 'POST' });
+  user.value = null;
+  Object.assign(plcForm, { company_id: '', position: '', start_date: '', end_date: '' });
+  file.value = null;
+  offerFile.value = null;
+  search.value = '';
+  go('login');
+}
 
     function tickAll(value) {
   elig.courses.forEach(c => { c.completed = value; });
