@@ -78,7 +78,9 @@ const years = computed(() =>
   })
 );
 
-function toggleYear(y) { openYears[y] = !openYears[y]; }
+function toggleYear(y) { openYears[y] = !openYears[y]; 
+  
+}
 
     const plc = reactive({ placement: null, eligible: false, offer_letter: null });
     const loadingPlc = ref(false);
