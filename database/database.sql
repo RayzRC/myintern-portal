@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 12, 2026 at 12:18 PM
+-- Generation Time: Dec 15, 2026 at 02:00 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -120,8 +120,8 @@ CREATE TABLE `documents` (
 --
 
 INSERT INTO `documents` (`id`, `user_id`, `doc_type`, `original_name`, `stored_name`, `uploaded_at`) VALUES
-(2, 1, 'transcript', 'Proposal SEP.pdf', '9af3098ca8776e7d82605c4ed4dd9351.pdf', '2026-12-12 04:23:16'),
-(3, 1, 'offer_letter', 'Lab03_Javascript_2026.pdf', 'cf99d87c9b2719a9207ea4c228645946.pdf', '2026-12-12 04:45:42');
+(4, 3, 'transcript', 'Project_2026_INDIVIDUAL.pdf', 'd85d2d7e0a9e1ba9498c8385305d1442.pdf', '2026-12-15 12:12:12'),
+(5, 3, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', '4ca9c9ca6eb98091cebb0110bec20771.pdf', '2026-12-15 12:12:48');
 
 -- --------------------------------------------------------
 
@@ -146,7 +146,7 @@ CREATE TABLE `placements` (
 --
 
 INSERT INTO `placements` (`id`, `user_id`, `company_id`, `position`, `start_date`, `end_date`, `status`, `offer_letter_id`, `created_at`) VALUES
-(1, 1, 1, 'Software Development Intern', '2026-12-25', '2027-03-11', 'Submitted', 3, '2026-12-12 04:46:17');
+(2, 3, 1, 'Web Development Intern', '2026-03-10', '2026-06-12', 'Submitted', 5, '2026-12-15 12:12:48');
 
 -- --------------------------------------------------------
 
@@ -159,43 +159,6 @@ CREATE TABLE `student_courses` (
   `course_id` int(11) NOT NULL,
   `completed` tinyint(1) DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `student_courses`
---
-
-INSERT INTO `student_courses` (`user_id`, `course_id`, `completed`) VALUES
-(1, 6, 1),
-(1, 7, 1),
-(1, 8, 1),
-(1, 9, 1),
-(1, 10, 1),
-(1, 11, 1),
-(1, 12, 1),
-(1, 13, 1),
-(1, 14, 1),
-(1, 15, 1),
-(1, 16, 1),
-(1, 17, 1),
-(1, 18, 1),
-(1, 19, 1),
-(1, 20, 1),
-(1, 21, 1),
-(1, 22, 1),
-(1, 23, 1),
-(1, 24, 1),
-(1, 25, 1),
-(1, 26, 1),
-(1, 27, 1),
-(1, 28, 1),
-(1, 29, 1),
-(1, 30, 1),
-(1, 31, 1),
-(1, 32, 1),
-(1, 33, 1),
-(1, 34, 1),
-(1, 35, 1),
-(1, 36, 1);
 
 -- --------------------------------------------------------
 
@@ -222,8 +185,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `matric_no`, `full_name`, `email`, `phone`, `programme`, `semester`, `password_hash`, `role`, `created_at`, `credit_hours_passed`) VALUES
-(1, 'BI23110001', 'Test Student', 'test@example.com', '0123456789', 'Software Engineering', 5, '$2y$10$t.gUqqg0TK6njF1DpIc84u.0Fd15Bc9i7X7G72c8tus9N4WFOiqwe', 'student', '2026-12-12 04:00:54', 90),
-(3, 'BI24110099', 'Demo12345', 'demo@example.com', '0123456789', 'Software Engineering (HC00)', 5, '$2y$10$suYBjQiqGif5Hv4rU6xATeUaMyv3WGmtgirN5/Uha.X8N.kSnUtLm', 'student', '2026-12-12 11:16:32', NULL);
+(3, 'BI24110099', 'Demo12345', 'demo@example.com', '0123456789', 'Software Engineering (HC00)', 5, '$2y$10$suYBjQiqGif5Hv4rU6xATeUaMyv3WGmtgirN5/Uha.X8N.kSnUtLm', 'student', '2026-12-12 11:16:32', 0);
 
 --
 -- Indexes for dumped tables
@@ -293,13 +255,13 @@ ALTER TABLE `courses`
 -- AUTO_INCREMENT for table `documents`
 --
 ALTER TABLE `documents`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `placements`
 --
 ALTER TABLE `placements`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `users`
