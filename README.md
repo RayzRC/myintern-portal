@@ -11,7 +11,7 @@ submit a placement with an offer letter.
 
 ## Tech stack
 
-- **Frontend:** Vue 3 (CDN), custom CSS (light and dark mode)
+- **Frontend:** Vue 3 (local file in `vendor/`), custom CSS (light and dark mode)
 - **Backend:** PHP 8 REST API (PDO)
 - **Database:** MySQL (`myintern_project`)
 - **Server:** XAMPP (Apache + MySQL)
@@ -20,7 +20,7 @@ submit a placement with an offer letter.
 
 1. Install XAMPP and start **Apache** and **MySQL**.
 2. Copy this folder to `C:\xampp\htdocs\myIntern`.
-3. In phpMyAdmin, import `database/schema.sql` (this creates `myintern_project`).
+3. In phpMyAdmin, import `database/database.sql` (this creates `myintern_project`).
 4. Check `api/config.php` (defaults: user `root`, empty password).
 5. Open **http://localhost/myIntern/** (do not use Live Server; it cannot run PHP).
 
@@ -28,7 +28,7 @@ submit a placement with an offer letter.
 
 | Email            | Password  | Matric No. |
 | ---------------- | --------- | ---------- |
-| demo@example.com | Demo12345 | BI23110099 |
+| demo@example.com | Demo12345 | BI24110099 |
 
 ## Modules
 
@@ -50,6 +50,9 @@ A student is eligible when **all** of these are true:
 - credit hours passed are at least **110** (constant `MIN_CREDIT_HOURS` in
   `api/api.php`, following the BLI-2 form and the Lab 0 workflow),
 - an academic transcript (PDF) is uploaded.
+
+The checklist is grouped into Year 1 to Year 4 cards. Each card shows its own
+progress and expands to show the courses.
 
 A placement can only be submitted when the student is eligible and has
 uploaded an offer letter. Each student has one placement. An approved
@@ -97,20 +100,22 @@ myIntern/
 ├── app.js            Vue logic and API calls
 ├── styles.css        Custom styles (light/dark mode)
 ├── test.http         API tests (VS Code REST Client)
+├── img/logo.svg      MyIntern logo
+├── vendor/           Local copy of Vue 3
 ├── api/
-│   ├── api.php       Router and helpers
+│   ├── api.php       Front controller (router) and helpers
 │   ├── config.php    Database connection
 │   └── routes/       auth, profile, companies, eligibility, documents, placement
 ├── uploads/          Uploaded PDFs (access denied by .htaccess)
-└── database/schema.sql
+└── database/database.sql
 ```
 
 ## Customisation
 
-- Own system name and `MI` logo badge
-- Custom colour palette and dark mode (from my own Lab 1 design)
+- Own system name, logo and colour palette
+- Light and dark mode, saved in the browser
+- Course checklist grouped by year, with a progress card for each year
 - Custom dashboard, forms and layouts; no ready-made template used
-  [add anything else you changed]
 
 ## Notes and limitations
 
@@ -118,14 +123,13 @@ myIntern/
   coordinator would manage them (group project scope).
 - Academic supervisor, industrial supervisor and coordinator roles, logbook
   and document modules (5-8) are part of the group project.
+- The course checklist follows the Software Engineering programme only.
+  Students from other programmes can register, but their courses are not in the list.
 
 ## AI usage
 
-[Edit so it matches what you really did.]
-I used a generative AI assistant (Claude) as a coding helper. It helped me
-plan the modules and database schema, draft PHP API routes, Vue components
-and CSS, and debug errors. The labs (Labs 1-6) were the base for the
-structure, the REST API approach and the Vue + PHP architecture.
-I reviewed and tested each module (including invalid inputs, wrong file
-types and access control), adapted the code to my project, and
-[customised ... in my own words]. I can explain how every part works.
+Claude (Anthropic), a generative AI assistant, was used as a coding helper. It
+assisted with planning the modules, drafting parts of the PHP API, Vue pages and
+CSS, explaining errors, and reviewing the report. The structure of the project
+follows Labs 1 to 6. Each module was run and tested, including invalid inputs,
+wrong file types and access control, and the code was adjusted for this project.
