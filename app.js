@@ -67,6 +67,19 @@ function toggleTheme() {
 
     const eligPct = computed(() => elig.total ? Math.round((elig.done / elig.total) * 100) : 0);
 
+    const openYears = reactive({ 1: false, 2: false, 3: false, 4: false });
+
+// Group courses by year: the digit after KT/KK in the code (KT14303 = Year 1)
+const years = computed(() =>
+  [1, 2, 3, 4].map(y => {
+    const list = elig.courses.filter(c => Number(c.code.charAt(2)) === y);
+    const done = list.filter(c => c.completed).length;
+    return { year: y, courses: list, total: list.length, done, pct: list.length ? Math.round(done / list.length * 100) : 0 };
+  })
+);
+
+function toggleYear(y) { openYears[y] = !openYears[y]; }
+
     const plc = reactive({ placement: null, eligible: false, offer_letter: null });
     const loadingPlc = ref(false);
     const plcForm = reactive({ company_id: '', position: '', start_date: '', end_date: '' });
@@ -310,7 +323,7 @@ async function uploadOffer() {
       go, doRegister, doLogin, saveProfile, loadCompanies, logout,
       elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
       plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
-      navItems, isDark, toggleTheme, eligPct, tickAll
+      navItems, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear
 
       
     };

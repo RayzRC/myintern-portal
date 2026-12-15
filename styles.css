@@ -343,3 +343,8 @@ body.dark-mode .btn-ghost { color: var(--text-main); }
 @media (min-width: 768px) {
   .check-list { column-count: 2; column-gap: 2rem; }
 }
+
+.year-cards { display: grid; gap: .75rem; margin: 1rem 0; }
+.year-card { background: var(--bg-surface-elevated); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: .85rem 1rem; }
+.year-header { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .5rem; background: none; border: 0; padding: 0 0 .6rem; font: inherit; color: var(--text-main); cursor: pointer; text-align: left; }
+@media (min-width: 768px) { .year-cards { grid-template-columns: repeat(2, 1fr); } }

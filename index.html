@@ -301,12 +301,23 @@
               <button type="button" class="btn btn-ghost btn-sm" @click="tickAll(false)">Clear</button>
             </div>
 
-            <div class="check-list">
-              <label class="check" v-for="c in elig.courses" :key="c.id">
-                <input type="checkbox" v-model="c.completed">
-                {{ c.code }} - {{ c.name }}
-              </label>
-            </div>
+<div class="year-cards">
+  <div class="year-card" v-for="y in years" :key="y.year">
+    <button type="button" class="year-header" @click="toggleYear(y.year)" :aria-expanded="openYears[y.year]">
+      <span><strong>Year {{ y.year }}</strong> <span class="muted">{{ y.done }} / {{ y.total }} courses ({{ y.pct }}%)</span></span>
+      <span aria-hidden="true">{{ openYears[y.year] ? '▲' : '▼' }}</span>
+    </button>
+    <div class="progress-bar-bg" aria-hidden="true">
+      <div class="progress-bar-fill" :style="{ width: y.pct + '%' }"></div>
+    </div>
+    <div class="check-list" v-if="openYears[y.year]">
+      <label class="check" v-for="c in y.courses" :key="c.id">
+        <input type="checkbox" v-model="c.completed">
+        {{ c.code }} - {{ c.name }}
+      </label>
+    </div>
+  </div>
+</div>
 
             <label for="credits">Total credit hours passed (see your Academic Progress Report)</label>
             <input id="credits" type="number" min="0" max="200" v-model.number="elig.credit_hours" required>
