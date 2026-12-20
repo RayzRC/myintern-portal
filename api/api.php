@@ -1,3 +1,9 @@
+// Matrix Number : BI24110272
+// Name : Rayzell Ryven Chau
+// Individual Assignment 1
+// Semester 1 - 2026/2027
+// KK34703 Web Engineering
+
 <?php
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();
@@ -57,8 +63,8 @@ if (!is_array($input)) $input = [];
 require __DIR__ . '/routes/auth.php';
 require __DIR__ . '/routes/profile.php';
 require __DIR__ . '/routes/companies.php';
-require __DIR__ . '/routes/eligibility.php';   // new
-require __DIR__ . '/routes/documents.php';     // new
-require __DIR__ . '/routes/placement.php';   // new
+require __DIR__ . '/routes/eligibility.php';   
+require __DIR__ . '/routes/documents.php';     
+require __DIR__ . '/routes/placement.php';   
 
 apiResponse(false, "Endpoint not found", null, 404);

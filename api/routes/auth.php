@@ -1,7 +1,13 @@
+// Matrix Number : BI24110272
+// Name : Rayzell Ryven Chau
+// Individual Assignment 1
+// Semester 1 - 2026/2027
+// KK34703 Web Engineering
+
 <?php
 if ($resource !== 'auth') return;
 
-/* REGISTER */
+/* REGISTER section */
 if ($method === 'POST' && $action === 'register') {
     $matric    = strtoupper(trim($input['matric_no'] ?? ''));
     $name      = trim($input['full_name'] ?? '');
@@ -37,7 +43,7 @@ if ($method === 'POST' && $action === 'register') {
     apiResponse(true, "Registration successful", ["id" => $pdo->lastInsertId()], 201);
 }
 
-/* LOGIN (email or matric number) */
+/* LOGIN section (using either email or student's matric number) */
 if ($method === 'POST' && $action === 'login') {
     $login    = trim($input['login'] ?? '');
     $password = $input['password'] ?? '';
@@ -60,7 +66,7 @@ if ($method === 'POST' && $action === 'login') {
     apiResponse(true, "Login successful", $user);
 }
 
-/* WHO AM I (Vue uses this on page load) */
+/* WHO AM I section(Vue uses this on page load) */
 if ($method === 'GET' && $action === 'me') {
     $id = requireLogin();
     $stmt = $pdo->prepare(
@@ -70,7 +76,7 @@ if ($method === 'GET' && $action === 'me') {
     apiResponse(true, "Logged in", $stmt->fetch());
 }
 
-/* LOGOUT */
+/* LOGOUT section */
 if ($method === 'POST' && $action === 'logout') {
     $_SESSION = [];
     session_destroy();

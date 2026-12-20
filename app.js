@@ -1,3 +1,9 @@
+// Matrix Number : BI24110272
+// Name : Rayzell Ryven Chau
+// Individual Assignment 1
+// Semester 1 - 2026/2027
+// KK34703 Web Engineering
+
 const { createApp, ref, reactive, computed, onMounted } = Vue;
 
 // One helper for every API call
