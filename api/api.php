@@ -1,9 +1,3 @@
-// Matrix Number : BI24110272
-// Name : Rayzell Ryven Chau
-// Individual Assignment 1
-// Semester 1 - 2026/2027
-// KK34703 Web Engineering
-
 <?php
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();
