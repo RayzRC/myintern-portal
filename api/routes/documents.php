@@ -4,9 +4,27 @@ if ($resource !== 'documents') return;
 $userId = requireLogin();
 
 $uploadDir = __DIR__ . '/../../uploads/';
-$types = ['transcript' => 'transcript', 'offer_letter' => 'offer_letter'];
+$types = [
+    'transcript' => 'transcript',
+    'offer_letter' => 'offer_letter',
+    'training_form' => 'training_form',
+    'report' => 'report',
+    'other' => 'other'
+];
 
-/* UPLOAD: POST /documents/transcript (later also /documents/offer_letter) */
+/* LIST: GET /documents */
+if ($method === 'GET' && $action === null) {
+    $stmt = $pdo->prepare(
+        "SELECT id, doc_type, original_name, uploaded_at, status
+         FROM documents
+         WHERE user_id = ?
+         ORDER BY uploaded_at DESC, id DESC"
+    );
+    $stmt->execute([$userId]);
+    apiResponse(true, "Documents retrieved", $stmt->fetchAll());
+}
+
+/* UPLOAD: POST /documents/{type} */
 if ($method === 'POST' && $action !== null && isset($types[$action])) {
     $docType = $types[$action];
 
@@ -41,15 +59,11 @@ if ($method === 'POST' && $action !== null && isset($types[$action])) {
         apiResponse(false, "Could not save the file", null, 500);
     }
 
-    // Keep the old transcript's details so we can replace it
-    $old = $pdo->prepare("SELECT id, stored_name FROM documents WHERE user_id = ? AND doc_type = ?");
-    $old->execute([$userId, $docType]);
-    $oldRows = $old->fetchAll();
-
+    $status = in_array($docType, ['transcript', 'offer_letter'], true) ? 'Submitted' : 'Draft';
     $stmt = $pdo->prepare(
-        "INSERT INTO documents (user_id, doc_type, original_name, stored_name) VALUES (?, ?, ?, ?)"
+        "INSERT INTO documents (user_id, doc_type, original_name, stored_name, status) VALUES (?, ?, ?, ?, ?)"
     );
-    $stmt->execute([$userId, $docType, substr(basename($f['name']), 0, 255), $stored]);
+    $stmt->execute([$userId, $docType, substr(basename($f['name']), 0, 255), $stored, $status]);
     $newId = $pdo->lastInsertId();
 
     if ($docType === 'offer_letter') {
@@ -57,11 +71,46 @@ if ($method === 'POST' && $action !== null && isset($types[$action])) {
         $pdo->prepare("UPDATE placements SET offer_letter_id = ? WHERE user_id = ?")
             ->execute([$newId, $userId]);
     }
-    foreach ($oldRows as $o) {   // a student keeps only their latest file of each type
-        $pdo->prepare("DELETE FROM documents WHERE id = ?")->execute([$o['id']]);
-        @unlink($uploadDir . $o['stored_name']);
+    if (in_array($docType, ['transcript', 'offer_letter'], true)) {
+        $old = $pdo->prepare(
+            "SELECT id, stored_name FROM documents
+             WHERE user_id = ? AND doc_type = ? AND id != ?"
+        );
+        $old->execute([$userId, $docType, $newId]);
+        foreach ($old->fetchAll() as $o) {
+            $pdo->prepare("DELETE FROM documents WHERE id = ?")->execute([$o['id']]);
+            @unlink($uploadDir . $o['stored_name']);
+        }
     }
-    apiResponse(true, "File uploaded", ["id" => $newId], 201);
+    apiResponse(true, "File uploaded", ["id" => $newId, "status" => $status], 201);
+}
+
+/* DELETE: DELETE /documents/{id} */
+if ($method === 'DELETE' && ctype_digit((string)$action)) {
+    $stmt = $pdo->prepare(
+        "SELECT doc_type, stored_name FROM documents WHERE id = ? AND user_id = ?"
+    );
+    $stmt->execute([(int)$action, $userId]);
+    $doc = $stmt->fetch();
+    if (!$doc) {
+        apiResponse(false, "Document not found", null, 404);
+    }
+    if ($doc['doc_type'] === 'offer_letter') {
+        $chk = $pdo->prepare("SELECT status FROM placements WHERE user_id = ?");
+        $chk->execute([$userId]);
+        if ($chk->fetchColumn() === 'Approved') {
+            apiResponse(false, "Approved placement documents cannot be deleted", null, 409);
+        }
+    }
+
+    $pdo->prepare("DELETE FROM documents WHERE id = ? AND user_id = ?")
+        ->execute([(int)$action, $userId]);
+    if ($doc['doc_type'] === 'offer_letter') {
+        $pdo->prepare("UPDATE placements SET offer_letter_id = NULL WHERE user_id = ?")
+            ->execute([$userId]);
+    }
+    @unlink($uploadDir . $doc['stored_name']);
+    apiResponse(true, "Document deleted");
 }
 
 /* DOWNLOAD: GET /documents/{id}/download (owner only) */
