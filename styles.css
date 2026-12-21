@@ -284,6 +284,40 @@ body.dark-mode .btn-ghost { color: var(--text-main); }
 .search input { margin-top: 0; }
 .search .btn { margin-top: 0; }
 
+/* Module 5: Document Management */
+.document-upload { margin-bottom: 1rem; }
+.document-toolbar {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem;
+  margin: 1.25rem 0 .75rem;
+}
+.document-toolbar label { margin: 0; }
+.document-toolbar select { width: 220px; margin: 0; }
+.document-list { display: flex; flex-direction: column; gap: .75rem; }
+.document-row {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 1fr) auto auto;
+  align-items: center; gap: 1rem;
+  padding: 1rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.document-icon {
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--badge-error-bg); color: var(--badge-error-text);
+  font-size: .72rem; font-weight: 800;
+}
+.document-details h3 { font-size: .95rem; margin-bottom: .15rem; }
+.document-details p { font-size: .78rem; }
+.document-actions { display: flex; align-items: center; gap: .5rem; }
+.document-actions .btn { margin-top: 0; text-decoration: none; }
+.btn-danger {
+  background: var(--badge-error-bg); color: var(--badge-error-text);
+  border: 1px solid var(--badge-error-text);
+}
+
 .small { font-size: .9rem; margin-top: 1rem; }
 
 /* ---------- Messages ---------- */
@@ -342,6 +376,13 @@ body.dark-mode .btn-ghost { color: var(--text-main); }
   .panel { padding: 1rem; }
   .section-header { flex-direction: column; align-items: flex-start; gap: .5rem; }
   .search { flex-direction: column; }
+  .document-toolbar { align-items: stretch; flex-direction: column; }
+  .document-toolbar select { width: 100%; }
+  .document-row {
+    grid-template-columns: auto 1fr;
+  }
+  .document-row > .badge { grid-column: 1 / -1; }
+  .document-actions { grid-column: 1 / -1; }
 }
 
 .check-actions { display: flex; gap: .5rem; margin: .5rem 0 .75rem; }

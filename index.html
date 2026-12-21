@@ -429,6 +429,70 @@
         </template>
       </section>
 
+      <!-- DOCUMENT MANAGEMENT -->
+      <section v-else-if="view==='documents' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Document Management</h2>
+            <p class="section-description">Upload and track your industrial training PDF documents</p>
+          </div>
+          <span class="pill">{{ documents.length }} document{{ documents.length === 1 ? '' : 's' }}</span>
+        </div>
+
+        <form class="card document-upload" @submit.prevent="uploadDocument">
+          <h3>Upload a PDF Document</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="document-type">Document Type</label>
+              <select id="document-type" v-model="documentForm.doc_type">
+                <option v-for="type in documentTypes" :key="type.value" :value="type.value">
+                  {{ type.label }}
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="document-file">PDF File (max 2 MB)</label>
+              <input id="document-file" type="file" accept="application/pdf" @change="onDocumentFile">
+            </div>
+          </div>
+          <button class="btn" :disabled="busy || !documentFile">
+            {{ busy ? 'Uploading...' : 'Upload Document' }}
+          </button>
+        </form>
+
+        <div class="document-toolbar">
+          <label for="document-filter">Filter by document type</label>
+          <select id="document-filter" v-model="documentFilter">
+            <option value="all">All Documents</option>
+            <option v-for="type in documentTypes" :key="type.value" :value="type.value">
+              {{ type.label }}
+            </option>
+          </select>
+        </div>
+
+        <p v-if="loadingDocuments" class="state loading">Loading documents...</p>
+
+        <div v-else-if="filteredDocuments.length" class="document-list">
+          <article class="document-row" v-for="doc in filteredDocuments" :key="doc.id">
+            <div class="document-icon" aria-hidden="true">PDF</div>
+            <div class="document-details">
+              <h3>{{ doc.original_name }}</h3>
+              <p class="muted">{{ documentTypeLabel(doc.doc_type) }}</p>
+              <p class="muted">Uploaded {{ formatDocumentDate(doc.uploaded_at) }}</p>
+            </div>
+            <span class="badge"
+                  :class="doc.status === 'Approved' || doc.status === 'Reviewed' ? 'ok' : doc.status === 'Submitted' ? 'info' : 'warn'">
+              {{ doc.status }}
+            </span>
+            <div class="document-actions">
+              <a class="btn btn-ghost btn-sm" :href="'api/documents/' + doc.id + '/download'" target="_blank">View</a>
+              <button type="button" class="btn btn-danger btn-sm" @click="deleteDocument(doc.id)">Delete</button>
+            </div>
+          </article>
+        </div>
+        <p v-else class="state">No documents found.</p>
+      </section>
+
     </div>
   </main>
 

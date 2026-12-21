@@ -37,7 +37,9 @@ createApp({
       { key: 'profile',     icon: '👤', label: 'Profile' },
       { key: 'companies',   icon: '🏢', label: 'Companies' },
       { key: 'eligibility', icon: '✅', label: 'Eligibility' },
-      { key: 'placement',   icon: '📌', label: 'Placement' }
+      { key: 'placement',   icon: '📌', label: 'Placement' },
+      // Module 5: Document Management
+      { key: 'documents',   icon: '📁', label: 'Documents' }
     ];
 
     // Menu for academic supervisor, industrial supervisor and coordinator
@@ -47,7 +49,7 @@ createApp({
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
-    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement'];
+    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents'];
     const staffViews = ['staff_home'];
 
     const roleNames = {
@@ -116,6 +118,25 @@ function toggleYear(y) { openYears[y] = !openYears[y];
     const companyOptions = ref([]);
     const offerFile = ref(null);
 
+    // Module 5: Document Management state
+    const documents = ref([]);
+    const documentForm = reactive({ doc_type: 'training_form' });
+    const documentFile = ref(null);
+    const loadingDocuments = ref(false);
+    const documentFilter = ref('all');
+    const documentTypes = [
+      { value: 'transcript', label: 'Academic Transcript' },
+      { value: 'offer_letter', label: 'Offer Letter' },
+      { value: 'training_form', label: 'Training Form' },
+      { value: 'report', label: 'Training Report' },
+      { value: 'other', label: 'Other PDF Document' }
+    ];
+    const filteredDocuments = computed(() =>
+      documentFilter.value === 'all'
+        ? documents.value
+        : documents.value.filter(d => d.doc_type === documentFilter.value)
+    );
+
     function errorsFrom(res) {
       return Array.isArray(res.data) ? res.data : [res.message];
     }
@@ -140,6 +161,8 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'companies') loadCompanies();
       if (target === 'eligibility') loadEligibility();
       if (target === 'placement') loadPlacement();
+      // Module 5: load the student's document repository
+      if (target === 'documents') loadDocuments();
     }
 
     function fillProfile() {
@@ -340,12 +363,84 @@ async function uploadOffer() {
   }
 }
 
+// Module 5: Document Management actions
+function onDocumentFile(e) {
+  documentFile.value = e.target.files[0] || null;
+}
+
+async function loadDocuments() {
+  loadingDocuments.value = true;
+  const res = await api('documents');
+  loadingDocuments.value = false;
+  if (res.success) {
+    documents.value = res.data;
+  } else if (res.status === 401) {
+    user.value = null;
+    go('login');
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+async function uploadDocument() {
+  errors.value = [];
+  notice.value = '';
+  if (!documentFile.value) return;
+  if (documentFile.value.type !== 'application/pdf') {
+    errors.value = ['Please choose a PDF file'];
+    return;
+  }
+  if (documentFile.value.size > 2 * 1024 * 1024) {
+    errors.value = ['File is too large (max 2 MB)'];
+    return;
+  }
+
+  busy.value = true;
+  const fd = new FormData();
+  fd.append('file', documentFile.value);
+  const res = await api('documents/' + documentForm.doc_type, { method: 'POST', body: fd });
+  busy.value = false;
+  if (res.success) {
+    notice.value = 'Document uploaded.';
+    documentFile.value = null;
+    const input = document.getElementById('document-file');
+    if (input) input.value = '';
+    loadDocuments();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+async function deleteDocument(id) {
+  if (!window.confirm('Delete this document?')) return;
+  errors.value = [];
+  notice.value = '';
+  const res = await api('documents/' + id, { method: 'DELETE' });
+  if (res.success) {
+    notice.value = 'Document deleted.';
+    loadDocuments();
+  } else {
+    errors.value = errorsFrom(res);
+  }
+}
+
+function documentTypeLabel(type) {
+  const found = documentTypes.find(item => item.value === type);
+  return found ? found.label : type;
+}
+
+function formatDocumentDate(value) {
+  if (!value) return '-';
+  return new Date(value).toLocaleDateString();
+}
+
  async function logout() {
   await api('auth/logout', { method: 'POST' });
   user.value = null;
   Object.assign(plcForm, { company_id: '', position: '', start_date: '', end_date: '' });
   file.value = null;
   offerFile.value = null;
+  documentFile.value = null;
   search.value = '';
   go('login');
 }
@@ -363,6 +458,10 @@ async function uploadOffer() {
       go, doRegister, doLogin, saveProfile, loadCompanies, logout,
       elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
       plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
+      // Module 5: Document Management view bindings
+      documents, documentForm, documentFile, loadingDocuments, documentFilter,
+      documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
+      deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear
 
       
