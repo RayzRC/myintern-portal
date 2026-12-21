@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 18, 2026 at 04:22 AM
+-- Generation Time: Dec 21, 2026 at 04:27 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -212,7 +212,7 @@ CREATE TABLE `users` (
   `programme` varchar(100) DEFAULT NULL,
   `semester` tinyint(4) DEFAULT NULL,
   `password_hash` varchar(255) NOT NULL,
-  `role` enum('student','academic_supervisor','coordinator') DEFAULT 'student',
+  `role` enum('student','academic_supervisor','industrial_supervisor','coordinator') NOT NULL DEFAULT 'student',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `credit_hours_passed` smallint(5) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -222,7 +222,10 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `matric_no`, `full_name`, `email`, `phone`, `programme`, `semester`, `password_hash`, `role`, `created_at`, `credit_hours_passed`) VALUES
-(3, 'BI24110099', 'Demo12345', 'demo@example.com', '0123456789', 'Software Engineering (HC00)', 5, '$2y$10$suYBjQiqGif5Hv4rU6xATeUaMyv3WGmtgirN5/Uha.X8N.kSnUtLm', 'student', '2026-12-12 11:16:32', 110);
+(3, 'BI24110099', 'Demo12345', 'demo@example.com', '0123456789', 'Software Engineering (HC00)', 5, '$2y$10$suYBjQiqGif5Hv4rU6xATeUaMyv3WGmtgirN5/Uha.X8N.kSnUtLm', 'student', '2026-12-12 11:16:32', 110),
+(5, 'STAFF001', 'Demo Academic Supervisor', 'supervisor@example.com', '0123456780', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'academic_supervisor', '2026-12-21 03:27:04', NULL),
+(6, 'STAFF002', 'Demo Industrial Supervisor', 'industrial@example.com', '0123456781', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'industrial_supervisor', '2026-12-21 03:27:04', NULL),
+(7, 'STAFF003', 'Demo Coordinator', 'coordinator@example.com', '0123456782', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'coordinator', '2026-12-21 03:27:04', NULL);
 
 --
 -- Indexes for dumped tables
@@ -304,7 +307,7 @@ ALTER TABLE `placements`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- Constraints for dumped tables

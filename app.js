@@ -31,13 +31,35 @@ createApp({
     const errors = ref([]);
     const notice = ref('');
 
-    const navItems = [
-  { key: 'dashboard',   icon: '🏠', label: 'Dashboard' },
-  { key: 'profile',     icon: '👤', label: 'Profile' },
-  { key: 'companies',   icon: '🏢', label: 'Companies' },
-  { key: 'eligibility', icon: '✅', label: 'Eligibility' },
-  { key: 'placement',   icon: '📌', label: 'Placement' }
-  ];
+    // Menu for students (group members: add your student page here)
+    const studentNav = [
+      { key: 'dashboard',   icon: '🏠', label: 'Dashboard' },
+      { key: 'profile',     icon: '👤', label: 'Profile' },
+      { key: 'companies',   icon: '🏢', label: 'Companies' },
+      { key: 'eligibility', icon: '✅', label: 'Eligibility' },
+      { key: 'placement',   icon: '📌', label: 'Placement' }
+    ];
+
+    // Menu for academic supervisor, industrial supervisor and coordinator
+    // (Module 7: add your supervisor pages here)
+    const staffNav = [
+      { key: 'staff_home', icon: '🏠', label: 'Home' }
+    ];
+
+    // Pages that need login. Add the key of every new page to one of these lists.
+    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement'];
+    const staffViews = ['staff_home'];
+
+    const roleNames = {
+      student: 'Student',
+      academic_supervisor: 'Academic Supervisor',
+      industrial_supervisor: 'Industrial Supervisor',
+      coordinator: 'Coordinator'
+    };
+
+    const isStaff = computed(() => !!user.value && user.value.role !== 'student');
+    const menuItems = computed(() => (isStaff.value ? staffNav : studentNav));
+    const roleLabel = computed(() => (user.value ? (roleNames[user.value.role] || user.value.role) : ''));
 
 // Dark mode (same idea as my SMP dashboard, saved in localStorage)
 const isDark = ref(false);
@@ -98,10 +120,20 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       return Array.isArray(res.data) ? res.data : [res.message];
     }
 
+    // First page after login: students go to the dashboard, staff go to their own home
+    function homeView() {
+      return isStaff.value ? 'staff_home' : 'dashboard';
+    }
+
     function go(target) {
       errors.value = [];
       notice.value = '';
-      if (!user.value && ['dashboard', 'profile', 'companies', 'eligibility', 'placement'].includes(target)) target = 'login';
+      if (!user.value && [...studentViews, ...staffViews].includes(target)) target = 'login';
+      // keep each role on its own pages
+      if (user.value) {
+        if (isStaff.value && studentViews.includes(target)) target = 'staff_home';
+        if (!isStaff.value && staffViews.includes(target)) target = 'dashboard';
+      }
       view.value = target;
       if (target === 'dashboard') { loadEligibility(); loadPlacement(); }
       if (target === 'profile') fillProfile();
@@ -123,7 +155,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       const res = await api('auth/me');
       if (res.success) {
         user.value = res.data;
-        go('dashboard');
+        go(homeView());
       }
       checking.value = false;
     }
@@ -155,7 +187,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (res.success) {
         user.value = res.data;
         loginForm.password = '';
-        go('dashboard');
+        go(homeView());
       } else {
         errors.value = errorsFrom(res);
       }
@@ -331,7 +363,7 @@ async function uploadOffer() {
       go, doRegister, doLogin, saveProfile, loadCompanies, logout,
       elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
       plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
-      navItems, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear
+      menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear
 
       
     };

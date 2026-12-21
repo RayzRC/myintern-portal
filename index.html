@@ -22,7 +22,7 @@
       </div>
 
       <nav class="main-nav" aria-label="Main navigation" v-if="user">
-        <button type="button" class="nav-btn" v-for="n in navItems" :key="n.key"
+        <button type="button" class="nav-btn" v-for="n in menuItems" :key="n.key"
                 :class="{active: view === n.key}" @click="go(n.key)">
           <span aria-hidden="true">{{ n.icon }}</span>
           <span>{{ n.label }}</span>
@@ -35,10 +35,10 @@
           <span class="theme-text">{{ isDark ? 'Light Mode' : 'Dark Mode' }}</span>
         </button>
         <div class="user-chip" v-if="user">
-          <span class="user-avatar" aria-hidden="true">🎓</span>
+          <span class="user-avatar" aria-hidden="true">{{ isStaff ? '🧑‍🏫' : '🎓' }}</span>
           <div class="user-info">
             <span class="user-name">{{ user.full_name }}</span>
-            <span class="user-matric">{{ user.matric_no }}</span>
+            <span class="user-matric">{{ isStaff ? roleLabel : user.matric_no }}</span>
           </div>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" v-if="user" @click="logout">Logout</button>
@@ -124,6 +124,17 @@
           <button class="btn" :disabled="busy">{{ busy ? 'Registering...' : 'Register' }}</button>
         </form>
         <p class="small">Already registered? <a href="#" @click.prevent="go('login')">Login</a></p>
+      </section>
+
+      <!-- STAFF HOME (academic supervisor, industrial supervisor, coordinator) -->
+      <section v-else-if="view==='staff_home' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Welcome, {{ user.full_name }}</h2>
+            <p class="section-description">{{ roleLabel }}</p>
+          </div>
+        </div>
+        <p class="state">Your pages will be added here.</p>
       </section>
 
       <!-- DASHBOARD -->

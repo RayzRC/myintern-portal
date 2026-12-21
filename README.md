@@ -1,7 +1,15 @@
 # MyIntern - Student Industrial Training Portal
 
-KK34703 Web Engineering | Individual Project (Modules 1-4)
-Name: RAYZELL RYVEN CHAU Matric No.: BI24110272 Semester: 1 2026/2027
+KK34703 Web Engineering | Group Project (Modules 1-8)
+Group Members:
+
+| Name                             | Matrix Number |
+|----------------------------------|---------------|
+| Rayzell Ryven Chau (Leader)	   | BI24110272    |
+| Emmanuel Andreas William	       | BI24110189    |
+| Grace Ho Li Jing	               | BI24110357    |
+| Rachel Iva Mojilli	           | BI24110284    |
+| Nur Aaina Ruhana Binti Razame	   | BI24110328    |
 
 ## Overview
 
@@ -24,12 +32,18 @@ submit a placement with an offer letter.
 4. Check `api/config.php` (defaults: user `root`, empty password).
 5. Open **http://localhost/myIntern/** (do not use Live Server; it cannot run PHP).
 
-## Demo account
+## Demo accounts
 
-| Email            | Password  | Matric No. |
-| ---------------- | --------- | ---------- |
-| demo@example.com | Demo12345 | BI24110099 |
+| Role                  | Email                  | Password   | ID         |
+| --------------------- | ---------------------- | ---------- | ---------- |
+| Student               | demo@example.com       | Demo12345  | BI24110099 |
+| Academic Supervisor   | supervisor@example.com | Staff12345 | STAFF001   |
+| Industrial Supervisor | industrial@example.com | Staff12345 | STAFF002   |
+| Coordinator           | coordinator@example.com| Staff12345 | STAFF003   |
 
+Staff accounts have no pages yet. After login they only see a home page,
+and the group modules (5-8) will add the rest. Students cannot register
+as staff (new accounts are always students).
 ## Modules
 
 | #   | Module                   | What it does                                                    |
@@ -109,7 +123,16 @@ myIntern/
 ├── uploads/          Uploaded PDFs (access denied by .htaccess)
 └── database/database.sql
 ```
+## How to add a page (group project)
 
+1. Add your page key to `studentNav` and `studentViews` (student pages) or
+   `staffNav` and `staffViews` (supervisor pages) in `app.js`.
+2. Add a `<section v-else-if="view==='your_page' && user">` in `index.html`.
+3. In `go()` in `app.js`, load your data when the page opens.
+4. Add your route file in `api/routes/` and a `require` line in `api/api.php`.
+5. Use `requireLogin()` for student routes and
+   `requireRole('academic_supervisor')` (or another role) for staff routes.
+   
 ## Customisation
 
 - Own system name, logo and colour palette

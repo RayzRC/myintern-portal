@@ -24,6 +24,15 @@ function requireLogin(): int {
     return (int)$_SESSION['user_id'];
 }
 
+// Use at the top of a route that only some roles may use, e.g. requireRole('academic_supervisor');
+function requireRole(string ...$roles): int {
+    $id = requireLogin();
+    if (!in_array($_SESSION['role'] ?? '', $roles, true)) {
+        apiResponse(false, "You do not have permission", null, 403);
+    }
+    return $id;
+}
+
 function isEligible(PDO $pdo, int $userId): bool {
     $total = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 
