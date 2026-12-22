@@ -134,7 +134,8 @@
             <p class="section-description">{{ roleLabel }}</p>
           </div>
         </div>
-        <p class="state">Your pages will be added here.</p>
+        <button class="btn" v-if="user.role === 'academic_supervisor'" @click="go('review_students')">View my students</button>
+        <p class="state" v-else>Your pages will be added here.</p>
       </section>
 
       <!-- DASHBOARD -->
@@ -551,6 +552,133 @@
           </article>
         </div>
         <p v-else class="state">No documents found.</p>
+      </section>
+
+      
+      <!-- MODULE 7: MY STUDENTS -->
+      <section v-else-if="view==='review_students' && user" class="panel">
+        <h2>My Students</h2>
+        <p v-if="loadingReview" class="state loading">Loading...</p>
+        <p v-else-if="reviewStudents.length === 0" class="state">No students found.</p>
+        <article class="card" v-else v-for="s in reviewStudents" :key="s.id">
+          <h3>{{ s.full_name }}</h3>
+          <p class="muted">{{ s.matric_no }} - {{ s.programme }}</p>
+          <button type="button" class="btn btn-sm" @click="openStudent(s.id)">View details</button>
+        </article>
+      </section>
+
+      <!-- MODULE 7: STUDENT DETAILS -->
+      <section v-else-if="view==='review_detail' && user" class="panel">
+        <button type="button" class="btn btn-ghost btn-sm" @click="go('review_students')">&larr; Back to My Students</button>
+        <p v-if="loadingDetail" class="state loading">Loading...</p>
+
+        <template v-else-if="reviewDetail">
+          <div class="section-header">
+            <div>
+              <h2>{{ reviewDetail.student.full_name }}</h2>
+              <p class="section-description">
+                {{ reviewDetail.student.matric_no }} &bull; {{ reviewDetail.student.programme }} &bull; Semester {{ reviewDetail.student.semester }}
+              </p>
+              <p class="muted">{{ reviewDetail.student.email }} &bull; {{ reviewDetail.student.phone }}</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h3>Eligibility</h3>
+              <span class="badge" :class="reviewDetail.eligible ? 'ok' : 'warn'">
+                {{ reviewDetail.eligible ? 'Eligible' : 'Not yet eligible' }}
+              </span>
+            </div>
+            <p>Courses completed: {{ reviewDetail.done }} / {{ reviewDetail.total }}</p>
+            <p>Credit hours passed: {{ reviewDetail.student.credit_hours_passed ?? 0 }}</p>
+            <details v-if="reviewDetail.missing.length">
+              <summary>Courses not completed ({{ reviewDetail.missing.length }})</summary>
+              <p class="muted" v-for="c in reviewDetail.missing" :key="c.code">{{ c.code }} - {{ c.name }}</p>
+            </details>
+            <p>Transcript:
+              <a v-if="reviewDetail.transcript" :href="'api/documents/' + reviewDetail.transcript.id + '/download'" target="_blank">
+                {{ reviewDetail.transcript.original_name }}
+              </a>
+              <span v-else class="muted">not uploaded</span>
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h3>Company and Placement</h3>
+              <span class="badge info" v-if="reviewDetail.placement">{{ reviewDetail.placement.status }}</span>
+            </div>
+            <template v-if="reviewDetail.placement">
+              <p><strong>{{ reviewDetail.placement.company_name }}</strong> ({{ reviewDetail.placement.company_nature }})</p>
+              <p class="muted">{{ reviewDetail.placement.core_business }}</p>
+              <p>Training area: {{ reviewDetail.placement.training_area }}</p>
+              <p>Location: {{ reviewDetail.placement.location }}</p>
+              <p>Position: {{ reviewDetail.placement.position }}</p>
+              <p>Period: {{ reviewDetail.placement.start_date }} to {{ reviewDetail.placement.end_date }}</p>
+            </template>
+            <p v-else class="muted">No placement submitted yet.</p>
+            <p>Offer letter:
+              <a v-if="reviewDetail.offer_letter" :href="'api/documents/' + reviewDetail.offer_letter.id + '/download'" target="_blank">
+                {{ reviewDetail.offer_letter.original_name }}
+              </a>
+              <span v-else class="muted">not uploaded</span>
+            </p>
+          </div>
+
+          <h3>Weekly Logbook</h3>
+          <p v-if="reviewDetail.logbooks.length === 0" class="state">No submitted entries yet.</p>
+          <article class="card" v-for="l in reviewDetail.logbooks" :key="l.id">
+            <div class="card-top">
+              <h3>Week {{ l.week_no }}</h3>
+              <span class="badge" :class="logBadge[l.status]">{{ l.status }}</span>
+            </div>
+            <p class="muted">{{ l.start_date }} to {{ l.end_date }}</p>
+            <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
+            <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
+            <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
+            <button type="button" class="btn btn-ghost btn-sm" v-if="l.status === 'Submitted'" :disabled="busy" @click="setLogStatus(l, 'Reviewed')">Mark reviewed</button>
+            <button type="button" class="btn btn-sm" v-if="l.status !== 'Approved'" :disabled="busy" @click="setLogStatus(l, 'Approved')">Approve</button>
+          </article>
+
+          <form class="card" @submit.prevent="addComment">
+            <h3>Add Feedback</h3>
+            <label for="fb-category">About</label>
+            <select id="fb-category" v-model="commentForm.category">
+              <option v-for="(name, key) in categoryNames" :key="key" :value="key">{{ name }}</option>
+            </select>
+            <template v-if="commentForm.category === 'logbook'">
+              <label for="fb-week">Logbook week</label>
+              <select id="fb-week" v-model="commentForm.logbook_id" required>
+                <option value="" disabled>Select week</option>
+                <option v-for="l in reviewDetail.logbooks" :key="l.id" :value="l.id">Week {{ l.week_no }}</option>
+              </select>
+            </template>
+            <label for="fb-comment">Comment</label>
+            <textarea id="fb-comment" v-model="commentForm.comment" rows="4" maxlength="2000" required></textarea>
+            <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Add comment' }}</button>
+          </form>
+
+          <h3>Previous Feedback</h3>
+          <p v-if="reviewComments.length === 0" class="state">No feedback yet.</p>
+          <article class="card" v-for="f in reviewComments" :key="f.id">
+            <p><strong>{{ categoryNames[f.category] }}</strong><span v-if="f.week_no"> (Week {{ f.week_no }})</span></p>
+            <p class="log-text">{{ f.comment }}</p>
+            <p class="muted">{{ f.created_at }}</p>
+          </article>
+        </template>
+      </section>
+
+      <!-- MODULE 7: STUDENT FEEDBACK -->
+      <section v-else-if="view==='feedback' && user" class="panel">
+        <h2>Supervisor Feedback</h2>
+        <p v-if="loadingFeedback" class="state loading">Loading...</p>
+        <p v-else-if="myFeedback.length === 0" class="state">No feedback yet.</p>
+        <article class="card" v-else v-for="f in myFeedback" :key="f.id">
+          <p><strong>{{ categoryNames[f.category] }}</strong><span v-if="f.week_no"> (Week {{ f.week_no }})</span></p>
+          <p class="log-text">{{ f.comment }}</p>
+          <p class="muted">{{ f.supervisor_name }} &bull; {{ f.created_at }}</p>
+        </article>
       </section>
 
     </div>

@@ -40,18 +40,20 @@ createApp({
       { key: 'placement',   icon: '📌', label: 'Placement' },
       // Module 5: Document Management
       { key: 'documents',   icon: '📁', label: 'Documents' },
+      { key: 'feedback',    icon: '💬', label: 'Feedback' },
       { key: 'logbook',     icon: '📓', label: 'Logbook' }
     ];
 
     // Menu for academic supervisor, industrial supervisor and coordinator
     // (Module 7: add your supervisor pages here)
     const staffNav = [
-      { key: 'staff_home', icon: '🏠', label: 'Home' }
+      { key: 'staff_home', icon: '🏠', label: 'Home' },
+      { key: 'review_students', icon: '🎓', label: 'My Students', role: 'academic_supervisor' }
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
-    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook'];
-    const staffViews = ['staff_home'];
+    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook', 'feedback'];
+    const staffViews = ['staff_home', 'review_students', 'review_detail'];
 
     const roleNames = {
       student: 'Student',
@@ -61,7 +63,9 @@ createApp({
     };
 
     const isStaff = computed(() => !!user.value && user.value.role !== 'student');
-    const menuItems = computed(() => (isStaff.value ? staffNav : studentNav));
+    const menuItems = computed(() => (isStaff.value
+      ? staffNav.filter(n => !n.role || n.role === user.value.role)
+      : studentNav));
     const roleLabel = computed(() => (user.value ? (roleNames[user.value.role] || user.value.role) : ''));
 
 // Dark mode (same idea as my SMP dashboard, saved in localStorage)
@@ -165,6 +169,10 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       // Module 5: load the student's document repository
       if (target === 'documents') loadDocuments();
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
+      if (target === 'review_students') loadReviewStudents();
+      if (target === 'review_detail') loadReviewDetail();
+      if (target === 'review_detail') { resetComments(); loadComments(); }
+      if (target === 'feedback') loadFeedback();
     }
 
     function fillProfile() {
@@ -509,6 +517,102 @@ function formatDocumentDate(value) {
     }
     // ===== end of Module 6 =====
 
+    // Module 7 Supervisor Review & Feedback (Grace)
+    const reviewStudents = ref([]);
+    const loadingReview = ref(false);
+    const reviewId = ref(null);
+    const reviewDetail = ref(null);
+    const loadingDetail = ref(false);
+
+    async function loadReviewStudents() {
+      loadingReview.value = true;
+      const res = await api('review/students');
+      loadingReview.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) reviewStudents.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    function openStudent(id) {
+      reviewId.value = id;
+      go('review_detail');
+    }
+
+    async function loadReviewDetail() {
+      reviewDetail.value = null;
+      loadingDetail.value = true;
+      const id = reviewId.value;
+      const res = await api('review/students/' + id);
+      if (id !== reviewId.value) return;   // another student was opened meanwhile
+      loadingDetail.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) reviewDetail.value = res.data;
+      else errors.value = [res.message];
+    }
+    
+    // comments and feedback
+    const reviewComments = ref([]);
+    const commentForm = reactive({ category: 'general', logbook_id: '', comment: '' });
+    const myFeedback = ref([]);
+    const loadingFeedback = ref(false);
+    const categoryNames = { general: 'General', eligibility: 'Eligibility', company: 'Company', placement: 'Placement', logbook: 'Logbook' };
+
+    function resetComments() {
+      reviewComments.value = [];
+      Object.assign(commentForm, { category: 'general', logbook_id: '', comment: '' });
+    }
+
+    async function loadComments() {
+      const id = reviewId.value;
+      const res = await api('review/students/' + id + '/comments');
+      if (id !== reviewId.value) return;
+      if (res.success) reviewComments.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    async function addComment() {
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('review/students/' + reviewId.value + '/comments', { method: 'POST', body: commentForm });
+      busy.value = false;
+      if (res.success) {
+        notice.value = 'Comment added.';
+        commentForm.comment = '';
+        loadComments();
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function setLogStatus(entry, status) {
+      if (!confirm('Mark week ' + entry.week_no + ' as ' + status + '?')) return;
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('review/logbooks/' + entry.id + '/status', { method: 'PUT', body: { status } });
+      busy.value = false;
+      if (res.success) {
+        entry.status = status;
+        notice.value = 'Week ' + entry.week_no + ' marked as ' + status + '.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadFeedback() {
+      myFeedback.value = [];
+      loadingFeedback.value = true;
+      const res = await api('review/my-feedback');
+      loadingFeedback.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) myFeedback.value = res.data;
+      else errors.value = [res.message];
+    }
+    // End of Module 7
+
     onMounted(checkSession);
 
     return {
@@ -523,7 +627,8 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog
+      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
+
 
       
     };
