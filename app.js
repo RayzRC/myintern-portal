@@ -39,7 +39,8 @@ createApp({
       { key: 'eligibility', icon: '✅', label: 'Eligibility' },
       { key: 'placement',   icon: '📌', label: 'Placement' },
       // Module 5: Document Management
-      { key: 'documents',   icon: '📁', label: 'Documents' }
+      { key: 'documents',   icon: '📁', label: 'Documents' },
+      { key: 'logbook',     icon: '📓', label: 'Logbook' }
     ];
 
     // Menu for academic supervisor, industrial supervisor and coordinator
@@ -49,7 +50,7 @@ createApp({
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
-    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents'];
+    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook'];
     const staffViews = ['staff_home'];
 
     const roleNames = {
@@ -163,6 +164,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'placement') loadPlacement();
       // Module 5: load the student's document repository
       if (target === 'documents') loadDocuments();
+      if (target === 'logbook') { resetLogForm(); loadLogbook(); }
     }
 
     function fillProfile() {
@@ -449,6 +451,64 @@ function formatDocumentDate(value) {
   elig.courses.forEach(c => { c.completed = value; });
 }
 
+    // ===== Module 6: Weekly Logbook (Emmanuel) =====
+    const logs = ref([]);
+    const loadingLog = ref(false);
+    const editingId = ref(null);
+    const logForm = reactive({ week_no: '', start_date: '', end_date: '', activities: '', learning_outcomes: '', challenges: '' });
+    const logBadge = { Draft: 'warn', Submitted: 'info', Reviewed: 'info', Approved: 'ok' };
+
+    function resetLogForm() {
+      editingId.value = null;
+      Object.keys(logForm).forEach(k => { logForm[k] = ''; });
+    }
+
+    async function loadLogbook() {
+      logs.value = [];
+      loadingLog.value = true;
+      const res = await api('logbook');
+      loadingLog.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) logs.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    function editLog(entry) {
+      errors.value = [];
+      notice.value = '';
+      editingId.value = entry.id;
+      Object.keys(logForm).forEach(k => { logForm[k] = entry[k] ?? ''; });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Shared by save and submit
+    async function sendLog(path, options, message) {
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api(path, options);
+      busy.value = false;
+      if (res.success) {
+        notice.value = message;
+        resetLogForm();
+        loadLogbook();
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function saveLog() {
+      const id = editingId.value;
+      sendLog(id ? 'logbook/' + id : 'logbook', { method: id ? 'PUT' : 'POST', body: logForm }, 'Draft saved.');
+    }
+
+    function submitLog(entry) {
+      if (!confirm('Submit week ' + entry.week_no + '? You cannot edit it after this.')) return;
+      sendLog('logbook/' + entry.id + '/submit', { method: 'POST' }, 'Week ' + entry.week_no + ' submitted.');
+    }
+    // ===== end of Module 6 =====
+
     onMounted(checkSession);
 
     return {
@@ -462,7 +522,8 @@ function formatDocumentDate(value) {
       documents, documentForm, documentFile, loadingDocuments, documentFilter,
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
-      menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear
+      menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
+      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog
 
       
     };

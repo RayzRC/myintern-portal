@@ -68,6 +68,7 @@ require __DIR__ . '/routes/profile.php';
 require __DIR__ . '/routes/companies.php';
 require __DIR__ . '/routes/eligibility.php';   
 require __DIR__ . '/routes/documents.php';     
-require __DIR__ . '/routes/placement.php';   
+require __DIR__ . '/routes/placement.php';
+require __DIR__ . '/routes/logbook.php';   
 
 apiResponse(false, "Endpoint not found", null, 404);
