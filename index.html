@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -429,6 +429,66 @@
         </template>
       </section>
 
+      <!-- LOGBOOK (Module 6) -->
+      <section v-else-if="view==='logbook' && user" class="panel">
+        <div class="section-header">
+          <div>
+            <h2>Weekly Logbook</h2>
+            <p class="section-description">Save each week as a draft, then submit it for review</p>
+          </div>
+        </div>
+
+        <form class="card" @submit.prevent="saveLog">
+          <h3>{{ editingId ? 'Edit draft' : 'New entry' }}</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="lg-week_no">Week number</label>
+              <input id="lg-week_no" type="number" v-model.number="logForm.week_no" min="1" max="52" required>
+            </div>
+            <div class="field">
+              <label for="lg-start_date">Week start date</label>
+              <input id="lg-start_date" type="date" v-model="logForm.start_date" required>
+            </div>
+            <div class="field">
+              <label for="lg-end_date">Week end date</label>
+              <input id="lg-end_date" type="date" v-model="logForm.end_date" required>
+            </div>
+            <div class="field full">
+              <label for="lg-activities">Activities and tasks</label>
+              <textarea id="lg-activities" v-model="logForm.activities" rows="3" placeholder="What did you work on this week?" required></textarea>
+            </div>
+            <div class="field full">
+              <label for="lg-learning_outcomes">Learning outcomes</label>
+              <textarea id="lg-learning_outcomes" v-model="logForm.learning_outcomes" rows="3" placeholder="What did you learn?" required></textarea>
+            </div>
+            <div class="field full">
+              <label for="lg-challenges">Challenges (optional)</label>
+              <textarea id="lg-challenges" v-model="logForm.challenges" rows="3" placeholder="What was difficult?"></textarea>
+            </div>
+          </div>
+          <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Save draft' }}</button>
+          <button type="button" class="btn btn-ghost" v-if="editingId" @click="resetLogForm">Cancel</button>
+        </form>
+
+        <p v-if="loadingLog" class="state loading">Loading logbook...</p>
+        <p v-else-if="logs.length === 0" class="state">No entries yet. Fill in the form to add your first week.</p>
+
+        <article class="card" v-for="l in logs" :key="l.id">
+          <div class="card-top">
+            <h3>Week {{ l.week_no }}</h3>
+            <span class="badge" :class="logBadge[l.status]">{{ l.status }}</span>
+          </div>
+          <p class="muted">{{ l.start_date }} to {{ l.end_date }}</p>
+          <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
+          <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
+          <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
+          <template v-if="l.status === 'Draft'">
+            <button class="btn btn-ghost btn-sm" @click="editLog(l)">Edit</button>
+            <button class="btn btn-sm" :disabled="busy || editingId === l.id" @click="submitLog(l)">Submit</button>
+          </template>
+        </article>
+      </section>
+
       <!-- DOCUMENT MANAGEMENT -->
       <section v-else-if="view==='documents' && user" class="panel">
         <div class="section-header">
@@ -501,6 +561,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

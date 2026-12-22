@@ -745,3 +745,7 @@ body.dark-mode .btn-ghost { color: var(--text-main); }
 @media (min-width: 768px) { .year-cards { grid-template-columns: repeat(2, 1fr); } }
 
 .search .btn { flex-shrink: 0; white-space: nowrap; }
+
+/* Module 6: Weekly Logbook */
+textarea { width: 100%; padding: .65rem .8rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-surface-elevated); color: var(--text-main); font: inherit; resize: vertical; }
+.log-text { white-space: pre-line; overflow-wrap: anywhere; }
