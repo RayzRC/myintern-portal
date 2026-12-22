@@ -637,8 +637,48 @@
             <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
             <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
             <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
+            <button type="button" class="btn btn-ghost btn-sm" v-if="l.status === 'Submitted'" :disabled="busy" @click="setLogStatus(l, 'Reviewed')">Mark reviewed</button>
+            <button type="button" class="btn btn-sm" v-if="l.status !== 'Approved'" :disabled="busy" @click="setLogStatus(l, 'Approved')">Approve</button>
+          </article>
+
+          <form class="card" @submit.prevent="addComment">
+            <h3>Add Feedback</h3>
+            <label for="fb-category">About</label>
+            <select id="fb-category" v-model="commentForm.category">
+              <option v-for="(name, key) in categoryNames" :key="key" :value="key">{{ name }}</option>
+            </select>
+            <template v-if="commentForm.category === 'logbook'">
+              <label for="fb-week">Logbook week</label>
+              <select id="fb-week" v-model="commentForm.logbook_id" required>
+                <option value="" disabled>Select week</option>
+                <option v-for="l in reviewDetail.logbooks" :key="l.id" :value="l.id">Week {{ l.week_no }}</option>
+              </select>
+            </template>
+            <label for="fb-comment">Comment</label>
+            <textarea id="fb-comment" v-model="commentForm.comment" rows="4" maxlength="2000" required></textarea>
+            <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Add comment' }}</button>
+          </form>
+
+          <h3>Previous Feedback</h3>
+          <p v-if="reviewComments.length === 0" class="state">No feedback yet.</p>
+          <article class="card" v-for="f in reviewComments" :key="f.id">
+            <p><strong>{{ categoryNames[f.category] }}</strong><span v-if="f.week_no"> (Week {{ f.week_no }})</span></p>
+            <p class="log-text">{{ f.comment }}</p>
+            <p class="muted">{{ f.created_at }}</p>
           </article>
         </template>
+      </section>
+
+      <!-- MODULE 7: STUDENT FEEDBACK -->
+      <section v-else-if="view==='feedback' && user" class="panel">
+        <h2>Supervisor Feedback</h2>
+        <p v-if="loadingFeedback" class="state loading">Loading...</p>
+        <p v-else-if="myFeedback.length === 0" class="state">No feedback yet.</p>
+        <article class="card" v-else v-for="f in myFeedback" :key="f.id">
+          <p><strong>{{ categoryNames[f.category] }}</strong><span v-if="f.week_no"> (Week {{ f.week_no }})</span></p>
+          <p class="log-text">{{ f.comment }}</p>
+          <p class="muted">{{ f.supervisor_name }} &bull; {{ f.created_at }}</p>
+        </article>
       </section>
 
     </div>

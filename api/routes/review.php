@@ -1,6 +1,21 @@
 <?php
 if (!isset($resource)) { http_response_code(403); exit; }
 if ($resource !== 'review') return;          // must come before requireRole
+/* GET /review/my-feedback: a student reads the comments about them */
+if ($method === 'GET' && $action === 'my-feedback') {
+    $studentId = requireRole('student');
+    $stmt = $pdo->prepare(
+        "SELECT f.id, f.category, f.comment, f.created_at, l.week_no, u.full_name AS supervisor_name
+         FROM supervisor_feedback f
+         JOIN users u ON u.id = f.supervisor_id
+         LEFT JOIN logbooks l ON l.id = f.logbook_id
+         WHERE f.student_id = ?
+         ORDER BY f.id DESC"
+    );
+    $stmt->execute([$studentId]);
+    apiResponse(true, "Feedback retrieved", $stmt->fetchAll());
+}
+
 $supervisorId = requireRole('academic_supervisor');
 
 // Returns the student, but only if they are assigned to this supervisor
@@ -16,6 +31,79 @@ function assignedStudent(PDO $pdo, int $supervisorId, int $studentId): array {
     $student = $stmt->fetch();
     if (!$student) apiResponse(false, "Student not found", null, 404);
     return $student;
+}
+
+/* GET and POST /review/students/{id}/comments */
+if ($action === 'students' && ($segments[3] ?? '') === 'comments') {
+    $studentId = (int)$segments[2];
+    assignedStudent($pdo, $supervisorId, $studentId);
+
+    if ($method === 'GET') {
+        $stmt = $pdo->prepare(
+            "SELECT f.id, f.category, f.comment, f.created_at, l.week_no
+             FROM supervisor_feedback f
+             LEFT JOIN logbooks l ON l.id = f.logbook_id
+             WHERE f.student_id = ?
+             ORDER BY f.id DESC"
+        );
+        $stmt->execute([$studentId]);
+        apiResponse(true, "Comments retrieved", $stmt->fetchAll());
+    }
+
+    if ($method === 'POST') {
+        $category  = $input['category'] ?? '';
+        $comment   = trim($input['comment'] ?? '');
+        $logbookId = null;
+
+        if (!in_array($category, ['general', 'eligibility', 'company', 'placement', 'logbook'], true)) {
+            apiResponse(false, "Please choose what the comment is about", null, 400);
+        }
+        if ($comment === '' || mb_strlen($comment) > 2000) {
+            apiResponse(false, "Comment must be 1 to 2000 characters", null, 400);
+        }
+        if ($category === 'logbook') {
+            $logbookId = (int)($input['logbook_id'] ?? 0);
+            $stmt = $pdo->prepare(
+                "SELECT id FROM logbooks WHERE id = ? AND user_id = ? AND status <> 'Draft'"
+            );
+            $stmt->execute([$logbookId, $studentId]);
+            if (!$stmt->fetch()) apiResponse(false, "Please choose a logbook week", null, 400);
+        }
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO supervisor_feedback (supervisor_id, student_id, category, logbook_id, comment)
+             VALUES (?, ?, ?, ?, ?)"
+        );
+        $stmt->execute([$supervisorId, $studentId, $category, $logbookId, $comment]);
+        apiResponse(true, "Comment added", null, 201);
+    }
+}
+
+/* PUT /review/logbooks/{id}/status */
+if ($method === 'PUT' && $action === 'logbooks' && ($segments[3] ?? '') === 'status') {
+    $logbookId = (int)$segments[2];
+    $status    = $input['status'] ?? '';
+    if (!in_array($status, ['Reviewed', 'Approved'], true)) {
+        apiResponse(false, "Invalid status", null, 400);
+    }
+
+    $stmt = $pdo->prepare(
+        "SELECT l.status FROM logbooks l
+         JOIN supervisor_assignments a ON a.student_id = l.user_id
+         WHERE l.id = ? AND a.supervisor_id = ?"
+    );
+    $stmt->execute([$logbookId, $supervisorId]);
+    $current = $stmt->fetchColumn();
+    if ($current === false) apiResponse(false, "Entry not found", null, 404);
+
+    // Submitted -> Reviewed -> Approved (or straight to Approved)
+    $allowed = $status === 'Reviewed' ? ['Submitted'] : ['Submitted', 'Reviewed'];
+    if (!in_array($current, $allowed, true)) {
+        apiResponse(false, "This entry cannot be changed to " . $status, null, 409);
+    }
+
+    $pdo->prepare("UPDATE logbooks SET status = ? WHERE id = ?")->execute([$status, $logbookId]);
+    apiResponse(true, "Entry updated");
 }
 
 /* GET /review/students/{id}: eligibility, placement, company and logbook */

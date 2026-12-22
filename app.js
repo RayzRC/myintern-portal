@@ -40,6 +40,7 @@ createApp({
       { key: 'placement',   icon: '📌', label: 'Placement' },
       // Module 5: Document Management
       { key: 'documents',   icon: '📁', label: 'Documents' },
+      { key: 'feedback',    icon: '💬', label: 'Feedback' },
       { key: 'logbook',     icon: '📓', label: 'Logbook' }
     ];
 
@@ -51,7 +52,7 @@ createApp({
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
-    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook'];
+    const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook', 'feedback'];
     const staffViews = ['staff_home', 'review_students', 'review_detail'];
 
     const roleNames = {
@@ -170,6 +171,8 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
       if (target === 'review_students') loadReviewStudents();
       if (target === 'review_detail') loadReviewDetail();
+      if (target === 'review_detail') { resetComments(); loadComments(); }
+      if (target === 'feedback') loadFeedback();
     }
 
     function fillProfile() {
@@ -546,6 +549,68 @@ function formatDocumentDate(value) {
       if (res.success) reviewDetail.value = res.data;
       else errors.value = [res.message];
     }
+    
+    // comments and feedback
+    const reviewComments = ref([]);
+    const commentForm = reactive({ category: 'general', logbook_id: '', comment: '' });
+    const myFeedback = ref([]);
+    const loadingFeedback = ref(false);
+    const categoryNames = { general: 'General', eligibility: 'Eligibility', company: 'Company', placement: 'Placement', logbook: 'Logbook' };
+
+    function resetComments() {
+      reviewComments.value = [];
+      Object.assign(commentForm, { category: 'general', logbook_id: '', comment: '' });
+    }
+
+    async function loadComments() {
+      const id = reviewId.value;
+      const res = await api('review/students/' + id + '/comments');
+      if (id !== reviewId.value) return;
+      if (res.success) reviewComments.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    async function addComment() {
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('review/students/' + reviewId.value + '/comments', { method: 'POST', body: commentForm });
+      busy.value = false;
+      if (res.success) {
+        notice.value = 'Comment added.';
+        commentForm.comment = '';
+        loadComments();
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function setLogStatus(entry, status) {
+      if (!confirm('Mark week ' + entry.week_no + ' as ' + status + '?')) return;
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('review/logbooks/' + entry.id + '/status', { method: 'PUT', body: { status } });
+      busy.value = false;
+      if (res.success) {
+        entry.status = status;
+        notice.value = 'Week ' + entry.week_no + ' marked as ' + status + '.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadFeedback() {
+      myFeedback.value = [];
+      loadingFeedback.value = true;
+      const res = await api('review/my-feedback');
+      loadingFeedback.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) myFeedback.value = res.data;
+      else errors.value = [res.message];
+    }
     // End of Module 7
 
     onMounted(checkSession);
@@ -562,7 +627,7 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent
+      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
 
 
       
