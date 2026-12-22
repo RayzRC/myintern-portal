@@ -134,7 +134,8 @@
             <p class="section-description">{{ roleLabel }}</p>
           </div>
         </div>
-        <p class="state">Your pages will be added here.</p>
+        <button class="btn" v-if="user.role === 'academic_supervisor'" @click="go('review_students')">View my students</button>
+        <p class="state" v-else>Your pages will be added here.</p>
       </section>
 
       <!-- DASHBOARD -->
@@ -551,6 +552,18 @@
           </article>
         </div>
         <p v-else class="state">No documents found.</p>
+      </section>
+
+      
+      <!-- MODULE 7: MY STUDENTS -->
+      <section v-else-if="view==='review_students' && user" class="panel">
+        <h2>My Students</h2>
+        <p v-if="loadingReview" class="state loading">Loading...</p>
+        <p v-else-if="reviewStudents.length === 0" class="state">No students found.</p>
+        <article class="card" v-else v-for="s in reviewStudents" :key="s.id">
+          <h3>{{ s.full_name }}</h3>
+          <p class="muted">{{ s.matric_no }} - {{ s.programme }}</p>
+        </article>
       </section>
 
     </div>

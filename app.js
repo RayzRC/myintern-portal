@@ -46,12 +46,13 @@ createApp({
     // Menu for academic supervisor, industrial supervisor and coordinator
     // (Module 7: add your supervisor pages here)
     const staffNav = [
-      { key: 'staff_home', icon: '🏠', label: 'Home' }
+      { key: 'staff_home', icon: '🏠', label: 'Home' },
+      { key: 'review_students', icon: '🎓', label: 'My Students', role: 'academic_supervisor' }
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
     const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook'];
-    const staffViews = ['staff_home'];
+    const staffViews = ['staff_home', 'review_students'];
 
     const roleNames = {
       student: 'Student',
@@ -61,7 +62,9 @@ createApp({
     };
 
     const isStaff = computed(() => !!user.value && user.value.role !== 'student');
-    const menuItems = computed(() => (isStaff.value ? staffNav : studentNav));
+    const menuItems = computed(() => (isStaff.value
+      ? staffNav.filter(n => !n.role || n.role === user.value.role)
+      : studentNav));
     const roleLabel = computed(() => (user.value ? (roleNames[user.value.role] || user.value.role) : ''));
 
 // Dark mode (same idea as my SMP dashboard, saved in localStorage)
@@ -165,6 +168,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       // Module 5: load the student's document repository
       if (target === 'documents') loadDocuments();
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
+      if (target === 'review_students') loadReviewStudents();
     }
 
     function fillProfile() {
@@ -509,6 +513,20 @@ function formatDocumentDate(value) {
     }
     // ===== end of Module 6 =====
 
+    // Module 7 Supervisor Review & Feedback (Grace)
+    const reviewStudents = ref([]);
+    const loadingReview = ref(false);
+
+    async function loadReviewStudents() {
+      loadingReview.value = true;
+      const res = await api('review/students');
+      loadingReview.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) reviewStudents.value = res.data;
+      else errors.value = [res.message];
+    }
+    // End of Module 7
+
     onMounted(checkSession);
 
     return {
@@ -523,7 +541,8 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog
+      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview
+
 
       
     };

@@ -113,10 +113,19 @@ if ($method === 'DELETE' && ctype_digit((string)$action)) {
     apiResponse(true, "Document deleted");
 }
 
-/* DOWNLOAD: GET /documents/{id}/download (owner only) */
+/* DOWNLOAD: GET /documents/{id}/download (owner or academic supervisor) */
 if ($method === 'GET' && ctype_digit((string)$action) && ($segments[2] ?? '') === 'download') {
-    $stmt = $pdo->prepare("SELECT stored_name FROM documents WHERE id = ? AND user_id = ?");
-    $stmt->execute([(int)$action, $userId]);
+    if (($_SESSION['role'] ?? '') === 'academic_supervisor') {
+        // Module 7: supervisor can view transcripts and offer letters only
+        $stmt = $pdo->prepare(
+            "SELECT stored_name FROM documents
+             WHERE id = ? AND doc_type IN ('transcript', 'offer_letter')"
+        );
+        $stmt->execute([(int)$action]);
+    } else {
+        $stmt = $pdo->prepare("SELECT stored_name FROM documents WHERE id = ? AND user_id = ?");
+        $stmt->execute([(int)$action, $userId]);
+    }
     $doc  = $stmt->fetch();
     $file = $doc ? $uploadDir . $doc['stored_name'] : null;
 
