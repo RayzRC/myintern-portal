@@ -118,10 +118,12 @@ if ($method === 'GET' && ctype_digit((string)$action) && ($segments[2] ?? '') ==
     if (($_SESSION['role'] ?? '') === 'academic_supervisor') {
         // Module 7: supervisor can view transcripts and offer letters only
         $stmt = $pdo->prepare(
-            "SELECT stored_name FROM documents
-             WHERE id = ? AND doc_type IN ('transcript', 'offer_letter')"
+            "SELECT d.stored_name FROM documents d
+             JOIN supervisor_assignments a ON a.student_id = d.user_id
+             WHERE d.id = ? AND a.supervisor_id = ?
+               AND d.doc_type IN ('transcript', 'offer_letter')"
         );
-        $stmt->execute([(int)$action]);
+        $stmt->execute([(int)$action, $userId]);
     } else {
         $stmt = $pdo->prepare("SELECT stored_name FROM documents WHERE id = ? AND user_id = ?");
         $stmt->execute([(int)$action, $userId]);

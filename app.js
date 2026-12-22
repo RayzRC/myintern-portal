@@ -52,7 +52,7 @@ createApp({
 
     // Pages that need login. Add the key of every new page to one of these lists.
     const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook'];
-    const staffViews = ['staff_home', 'review_students'];
+    const staffViews = ['staff_home', 'review_students', 'review_detail'];
 
     const roleNames = {
       student: 'Student',
@@ -169,6 +169,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'documents') loadDocuments();
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
       if (target === 'review_students') loadReviewStudents();
+      if (target === 'review_detail') loadReviewDetail();
     }
 
     function fillProfile() {
@@ -516,6 +517,9 @@ function formatDocumentDate(value) {
     // Module 7 Supervisor Review & Feedback (Grace)
     const reviewStudents = ref([]);
     const loadingReview = ref(false);
+    const reviewId = ref(null);
+    const reviewDetail = ref(null);
+    const loadingDetail = ref(false);
 
     async function loadReviewStudents() {
       loadingReview.value = true;
@@ -523,6 +527,23 @@ function formatDocumentDate(value) {
       loadingReview.value = false;
       if (res.status === 401) { user.value = null; go('login'); return; }
       if (res.success) reviewStudents.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    function openStudent(id) {
+      reviewId.value = id;
+      go('review_detail');
+    }
+
+    async function loadReviewDetail() {
+      reviewDetail.value = null;
+      loadingDetail.value = true;
+      const id = reviewId.value;
+      const res = await api('review/students/' + id);
+      if (id !== reviewId.value) return;   // another student was opened meanwhile
+      loadingDetail.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) reviewDetail.value = res.data;
       else errors.value = [res.message];
     }
     // End of Module 7
@@ -541,7 +562,7 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview
+      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent
 
 
       

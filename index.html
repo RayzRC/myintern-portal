@@ -563,7 +563,82 @@
         <article class="card" v-else v-for="s in reviewStudents" :key="s.id">
           <h3>{{ s.full_name }}</h3>
           <p class="muted">{{ s.matric_no }} - {{ s.programme }}</p>
+          <button type="button" class="btn btn-sm" @click="openStudent(s.id)">View details</button>
         </article>
+      </section>
+
+      <!-- MODULE 7: STUDENT DETAILS -->
+      <section v-else-if="view==='review_detail' && user" class="panel">
+        <button type="button" class="btn btn-ghost btn-sm" @click="go('review_students')">&larr; Back to My Students</button>
+        <p v-if="loadingDetail" class="state loading">Loading...</p>
+
+        <template v-else-if="reviewDetail">
+          <div class="section-header">
+            <div>
+              <h2>{{ reviewDetail.student.full_name }}</h2>
+              <p class="section-description">
+                {{ reviewDetail.student.matric_no }} &bull; {{ reviewDetail.student.programme }} &bull; Semester {{ reviewDetail.student.semester }}
+              </p>
+              <p class="muted">{{ reviewDetail.student.email }} &bull; {{ reviewDetail.student.phone }}</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h3>Eligibility</h3>
+              <span class="badge" :class="reviewDetail.eligible ? 'ok' : 'warn'">
+                {{ reviewDetail.eligible ? 'Eligible' : 'Not yet eligible' }}
+              </span>
+            </div>
+            <p>Courses completed: {{ reviewDetail.done }} / {{ reviewDetail.total }}</p>
+            <p>Credit hours passed: {{ reviewDetail.student.credit_hours_passed ?? 0 }}</p>
+            <details v-if="reviewDetail.missing.length">
+              <summary>Courses not completed ({{ reviewDetail.missing.length }})</summary>
+              <p class="muted" v-for="c in reviewDetail.missing" :key="c.code">{{ c.code }} - {{ c.name }}</p>
+            </details>
+            <p>Transcript:
+              <a v-if="reviewDetail.transcript" :href="'api/documents/' + reviewDetail.transcript.id + '/download'" target="_blank">
+                {{ reviewDetail.transcript.original_name }}
+              </a>
+              <span v-else class="muted">not uploaded</span>
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <h3>Company and Placement</h3>
+              <span class="badge info" v-if="reviewDetail.placement">{{ reviewDetail.placement.status }}</span>
+            </div>
+            <template v-if="reviewDetail.placement">
+              <p><strong>{{ reviewDetail.placement.company_name }}</strong> ({{ reviewDetail.placement.company_nature }})</p>
+              <p class="muted">{{ reviewDetail.placement.core_business }}</p>
+              <p>Training area: {{ reviewDetail.placement.training_area }}</p>
+              <p>Location: {{ reviewDetail.placement.location }}</p>
+              <p>Position: {{ reviewDetail.placement.position }}</p>
+              <p>Period: {{ reviewDetail.placement.start_date }} to {{ reviewDetail.placement.end_date }}</p>
+            </template>
+            <p v-else class="muted">No placement submitted yet.</p>
+            <p>Offer letter:
+              <a v-if="reviewDetail.offer_letter" :href="'api/documents/' + reviewDetail.offer_letter.id + '/download'" target="_blank">
+                {{ reviewDetail.offer_letter.original_name }}
+              </a>
+              <span v-else class="muted">not uploaded</span>
+            </p>
+          </div>
+
+          <h3>Weekly Logbook</h3>
+          <p v-if="reviewDetail.logbooks.length === 0" class="state">No submitted entries yet.</p>
+          <article class="card" v-for="l in reviewDetail.logbooks" :key="l.id">
+            <div class="card-top">
+              <h3>Week {{ l.week_no }}</h3>
+              <span class="badge" :class="logBadge[l.status]">{{ l.status }}</span>
+            </div>
+            <p class="muted">{{ l.start_date }} to {{ l.end_date }}</p>
+            <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
+            <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
+            <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
+          </article>
+        </template>
       </section>
 
     </div>
