@@ -171,7 +171,7 @@ CREATE TABLE `placements` (
   `position` varchar(255) DEFAULT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
-  `status` enum('Draft','Submitted','Approved','Rejected') DEFAULT 'Draft',
+  `status` enum('Draft','Submitted','Recommended','Not Recommended','Approved','Rejected') DEFAULT 'Draft',
   `offer_letter_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

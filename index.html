@@ -146,7 +146,7 @@
         <div class="hero">
           <p class="hero-small">{{ roleLabel }}</p>
           <h2>Welcome, {{ user.full_name }}</h2>
-          <p>Review your students' progress, logbooks and documents here.</p>
+          <p>{{ user.role === 'coordinator' ? 'Approve placements that the academic supervisor has recommended.' : "Review your students' progress, logbooks and documents here." }}</p>
         </div>
 
         <template v-if="user.role === 'academic_supervisor'">
@@ -174,6 +174,7 @@
             </div>
           </div>
         </template>
+        <button type="button" class="btn" v-else-if="user.role === 'coordinator'" @click="go('placements')">View placements</button>
         <p class="state" v-else>Your pages will be added here.</p>
       </section>
 
@@ -596,6 +597,10 @@
               <p>Location: {{ reviewDetail.placement.location }}</p>
               <p>Position: {{ reviewDetail.placement.position }}</p>
               <p>Period: {{ reviewDetail.placement.start_date }} to {{ reviewDetail.placement.end_date }}</p>
+              <div class="action-row" v-if="reviewDetail.placement.status === 'Submitted'">
+                <button type="button" class="btn btn-sm" :disabled="busy" @click="setPlacementStatus(reviewDetail.placement, 'Recommended')">Recommend company</button>
+                <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="setPlacementStatus(reviewDetail.placement, 'Not Recommended')">Not recommend</button>
+              </div>
             </template>
             <p v-else class="muted">No placement submitted yet.</p>
             <p>Offer letter:
@@ -651,6 +656,31 @@
         </template>
       </section>
 
+      <!-- COORDINATOR: PLACEMENTS -->
+      <section v-else-if="view==='placements' && user" class="panel">
+        <h2>Student Placements</h2>
+        <p v-if="loadingAll" class="state loading">Loading...</p>
+        <p v-else-if="allPlacements.length === 0" class="state">No students found.</p>
+        <article class="card" v-else v-for="p in allPlacements" :key="p.student_id">
+          <div class="card-top">
+            <h3>{{ p.full_name }}</h3>
+            <span class="badge status" :class="logBadge[p.status] || 'st-draft'">{{ p.status || 'Not submitted' }}</span>
+          </div>
+          <p class="muted">{{ p.matric_no }} - {{ p.programme }}</p>
+          <template v-if="p.id">
+            <p><strong>{{ p.company_name }}</strong> - {{ p.position }}</p>
+            <p>Period: {{ p.start_date }} to {{ p.end_date }}</p>
+            <p v-if="p.offer_letter_id"><a :href="'api/documents/' + p.offer_letter_id + '/download'" target="_blank">View offer letter</a></p>
+            <p v-else class="muted">Offer letter missing</p>
+            <p class="muted" v-if="p.status === 'Submitted'">Waiting for the academic supervisor</p>
+            <div class="action-row" v-if="p.status === 'Recommended'">
+              <button type="button" class="btn btn-sm" :disabled="busy" @click="setPlacementStatus(p, 'Approved')">Approve placement</button>
+              <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="setPlacementStatus(p, 'Rejected')">Reject</button>
+            </div>
+          </template>
+        </article>
+      </section>
+
       <!-- MODULE 7: STUDENT FEEDBACK -->
       <section v-else-if="view==='feedback' && user" class="panel">
         <h2>Supervisor Feedback</h2>
@@ -675,6 +705,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

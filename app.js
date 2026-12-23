@@ -194,12 +194,13 @@ createApp({
     // (Module 7: add your supervisor pages here)
     const staffNav = [
       { key: 'staff_home', icon: 'home', label: 'Home' },
-      { key: 'review_students', icon: 'students', label: 'My Students', role: 'academic_supervisor' }
+      { key: 'review_students', icon: 'students', label: 'My Students', role: 'academic_supervisor' },
+      { key: 'placements', icon: 'pin', label: 'Placements', role: 'coordinator' }
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
     const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook', 'feedback'];
-    const staffViews = ['staff_home', 'review_students', 'review_detail'];
+    const staffViews = ['staff_home', 'review_students', 'review_detail', 'placements'];
 
     const roleNames = {
       student: 'Student',
@@ -321,6 +322,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'review_detail') loadReviewDetail();
       if (target === 'review_detail') { resetComments(); loadComments(); }
       if (target === 'feedback') loadFeedback();
+      if (target === 'placements') loadAllPlacements();
     }
 
     // Module 8: the dashboard sends routes like '#eligibility', '#documents', '#placement'
@@ -620,7 +622,7 @@ function formatDocumentDate(value) {
     const editingId = ref(null);
     const logForm = reactive({ week_no: '', start_date: '', end_date: '', activities: '', learning_outcomes: '', challenges: '' });
     // One colour map for every status badge (documents, logbook, placement, supervisor pages)
-    const logBadge = { Draft: 'st-draft', Submitted: 'st-submitted', Reviewed: 'st-reviewed', Approved: 'st-approved', Rejected: 'st-rejected' };
+    const logBadge = { Draft: 'st-draft', Submitted: 'st-submitted', Reviewed: 'st-reviewed', Approved: 'st-approved', Rejected: 'st-rejected', Recommended: 'st-reviewed', 'Not Recommended': 'st-rejected' };
 
     // Line icons for the top menu (stroke uses currentColor so it follows the text colour)
     const navIconPaths = {
@@ -783,6 +785,35 @@ function formatDocumentDate(value) {
     }
     // End of Module 7
 
+    // Placement approval (academic supervisor and coordinator)
+    const allPlacements = ref([]);
+    const loadingAll = ref(false);
+
+    async function loadAllPlacements() {
+      loadingAll.value = true;
+      const res = await api('approval/placements');
+      loadingAll.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) allPlacements.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    async function setPlacementStatus(placement, status) {
+      if (!confirm('Mark this placement as ' + status + '?')) return;
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('approval/placements/' + placement.id + '/status', { method: 'PUT', body: { status } });
+      busy.value = false;
+      if (res.success) {
+        placement.status = status;
+        notice.value = 'Placement marked as ' + status + '.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     onMounted(checkSession);
 
     // Back to top button: show it after scrolling down a bit
@@ -806,7 +837,8 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
+      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames,
+      allPlacements, loadingAll, setPlacementStatus
 
 
       
