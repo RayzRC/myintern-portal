@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 21, 2026 at 04:27 AM
+-- Generation Time: Dec 23, 2026 at 10:04 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -29,6 +29,7 @@ USE `myintern_project`;
 -- Table structure for table `companies`
 --
 
+DROP TABLE IF EXISTS `companies`;
 CREATE TABLE `companies` (
   `id` int(11) NOT NULL,
   `company_name` varchar(255) NOT NULL,
@@ -56,6 +57,7 @@ INSERT INTO `companies` (`id`, `company_name`, `company_nature`, `training_area`
 -- Table structure for table `courses`
 --
 
+DROP TABLE IF EXISTS `courses`;
 CREATE TABLE `courses` (
   `id` int(11) NOT NULL,
   `code` varchar(20) NOT NULL,
@@ -106,12 +108,14 @@ INSERT INTO `courses` (`id`, `code`, `name`, `credit_hours`) VALUES
 -- Table structure for table `documents`
 --
 
+DROP TABLE IF EXISTS `documents`;
 CREATE TABLE `documents` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
-  `doc_type` enum('transcript','offer_letter') NOT NULL,
+  `doc_type` enum('transcript','offer_letter','training_form','report','other') NOT NULL,
   `original_name` varchar(255) DEFAULT NULL,
   `stored_name` varchar(255) NOT NULL,
+  `status` enum('Draft','Submitted','Reviewed','Approved') NOT NULL DEFAULT 'Draft',
   `uploaded_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -119,9 +123,39 @@ CREATE TABLE `documents` (
 -- Dumping data for table `documents`
 --
 
-INSERT INTO `documents` (`id`, `user_id`, `doc_type`, `original_name`, `stored_name`, `uploaded_at`) VALUES
-(6, 3, 'transcript', 'Project_2026_INDIVIDUAL.pdf', '8b77097ca9b3fc3dcc971740672c737a.pdf', '2026-12-17 14:50:10'),
-(7, 3, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', 'ab1cf7a4775f20fb740bd83bbe91b3bb.pdf', '2026-12-17 14:50:45');
+INSERT INTO `documents` (`id`, `user_id`, `doc_type`, `original_name`, `stored_name`, `status`, `uploaded_at`) VALUES
+(7, 3, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', 'ab1cf7a4775f20fb740bd83bbe91b3bb.pdf', 'Submitted', '2026-12-17 14:50:45'),
+(9, 3, 'transcript', 'Project_2026_INDIVIDUAL.pdf', '5a686bd2d97bd5806cbf71f0acefbfea.pdf', 'Submitted', '2026-12-21 15:22:57'),
+(10, 3, 'training_form', 'Project_2026_INDIVIDUAL.pdf', '7aa042f5f1d894f26eb169c462b90c55.pdf', 'Draft', '2026-12-21 15:23:31'),
+(11, 3, 'training_form', 'Project_2026_INDIVIDUAL.pdf', 'b2924ba225eec8b687764b5bddca64f3.pdf', 'Draft', '2026-12-22 02:53:16');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `logbooks`
+--
+
+DROP TABLE IF EXISTS `logbooks`;
+CREATE TABLE `logbooks` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `week_no` tinyint(4) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `activities` text NOT NULL,
+  `learning_outcomes` text NOT NULL,
+  `challenges` text DEFAULT NULL,
+  `status` enum('Draft','Submitted','Reviewed','Approved') NOT NULL DEFAULT 'Draft',
+  `submitted_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `logbooks`
+--
+
+INSERT INTO `logbooks` (`id`, `user_id`, `week_no`, `start_date`, `end_date`, `activities`, `learning_outcomes`, `challenges`, `status`, `submitted_at`) VALUES
+(1, 3, 13, '2027-03-22', '2027-07-22', 'Activities as a student', 'Many good output', 'Transportation and accomodation', 'Approved', '2026-12-22 10:52:11'),
+(2, 3, 4, '2026-12-07', '2026-12-11', 'I did a lot of things', 'I learnt a lot of things', '', 'Submitted', '2026-12-23 16:27:17');
 
 -- --------------------------------------------------------
 
@@ -129,6 +163,7 @@ INSERT INTO `documents` (`id`, `user_id`, `doc_type`, `original_name`, `stored_n
 -- Table structure for table `placements`
 --
 
+DROP TABLE IF EXISTS `placements`;
 CREATE TABLE `placements` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -154,6 +189,7 @@ INSERT INTO `placements` (`id`, `user_id`, `company_id`, `position`, `start_date
 -- Table structure for table `student_courses`
 --
 
+DROP TABLE IF EXISTS `student_courses`;
 CREATE TABLE `student_courses` (
   `user_id` int(11) NOT NULL,
   `course_id` int(11) NOT NULL,
@@ -200,9 +236,55 @@ INSERT INTO `student_courses` (`user_id`, `course_id`, `completed`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `supervisor_assignments`
+--
+
+DROP TABLE IF EXISTS `supervisor_assignments`;
+CREATE TABLE `supervisor_assignments` (
+  `id` int(11) NOT NULL,
+  `supervisor_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `assigned_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `supervisor_assignments`
+--
+
+INSERT INTO `supervisor_assignments` (`id`, `supervisor_id`, `student_id`, `assigned_at`) VALUES
+(1, 5, 3, '2026-12-22 08:15:07');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `supervisor_feedback`
+--
+
+DROP TABLE IF EXISTS `supervisor_feedback`;
+CREATE TABLE `supervisor_feedback` (
+  `id` int(11) NOT NULL,
+  `supervisor_id` int(11) NOT NULL,
+  `student_id` int(11) NOT NULL,
+  `category` enum('general','eligibility','company','placement','logbook') NOT NULL DEFAULT 'general',
+  `logbook_id` int(11) DEFAULT NULL,
+  `comment` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `supervisor_feedback`
+--
+
+INSERT INTO `supervisor_feedback` (`id`, `supervisor_id`, `student_id`, `category`, `logbook_id`, `comment`, `created_at`) VALUES
+(1, 5, 3, 'general', NULL, 'Excellent Student', '2026-12-22 08:17:19');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users`
 --
 
+DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` int(11) NOT NULL,
   `matric_no` varchar(15) NOT NULL,
@@ -252,6 +334,13 @@ ALTER TABLE `documents`
   ADD KEY `user_id` (`user_id`);
 
 --
+-- Indexes for table `logbooks`
+--
+ALTER TABLE `logbooks`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `one_week_per_student` (`user_id`,`week_no`);
+
+--
 -- Indexes for table `placements`
 --
 ALTER TABLE `placements`
@@ -266,6 +355,23 @@ ALTER TABLE `placements`
 ALTER TABLE `student_courses`
   ADD PRIMARY KEY (`user_id`,`course_id`),
   ADD KEY `course_id` (`course_id`);
+
+--
+-- Indexes for table `supervisor_assignments`
+--
+ALTER TABLE `supervisor_assignments`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `one_supervisor_per_student` (`student_id`),
+  ADD KEY `supervisor_id` (`supervisor_id`);
+
+--
+-- Indexes for table `supervisor_feedback`
+--
+ALTER TABLE `supervisor_feedback`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `supervisor_id` (`supervisor_id`),
+  ADD KEY `student_id` (`student_id`),
+  ADD KEY `logbook_id` (`logbook_id`);
 
 --
 -- Indexes for table `users`
@@ -295,7 +401,13 @@ ALTER TABLE `courses`
 -- AUTO_INCREMENT for table `documents`
 --
 ALTER TABLE `documents`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- AUTO_INCREMENT for table `logbooks`
+--
+ALTER TABLE `logbooks`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `placements`
@@ -304,10 +416,22 @@ ALTER TABLE `placements`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT for table `supervisor_assignments`
+--
+ALTER TABLE `supervisor_assignments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `supervisor_feedback`
+--
+ALTER TABLE `supervisor_feedback`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- Constraints for dumped tables
@@ -318,6 +442,12 @@ ALTER TABLE `users`
 --
 ALTER TABLE `documents`
   ADD CONSTRAINT `documents_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `logbooks`
+--
+ALTER TABLE `logbooks`
+  ADD CONSTRAINT `logbooks_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `placements`
@@ -333,6 +463,21 @@ ALTER TABLE `placements`
 ALTER TABLE `student_courses`
   ADD CONSTRAINT `student_courses_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `student_courses_ibfk_2` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`);
+
+--
+-- Constraints for table `supervisor_assignments`
+--
+ALTER TABLE `supervisor_assignments`
+  ADD CONSTRAINT `supervisor_assignments_ibfk_1` FOREIGN KEY (`supervisor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `supervisor_assignments_ibfk_2` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `supervisor_feedback`
+--
+ALTER TABLE `supervisor_feedback`
+  ADD CONSTRAINT `supervisor_feedback_ibfk_1` FOREIGN KEY (`supervisor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `supervisor_feedback_ibfk_2` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `supervisor_feedback_ibfk_3` FOREIGN KEY (`logbook_id`) REFERENCES `logbooks` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
