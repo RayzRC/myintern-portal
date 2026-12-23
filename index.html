@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -138,72 +138,9 @@
         <p class="state" v-else>Your pages will be added here.</p>
       </section>
 
-      <!-- DASHBOARD -->
+      <!-- DASHBOARD (Module 8) -->
       <section v-else-if="view==='dashboard' && user" class="panel">
-        <div class="section-header">
-          <div>
-            <h2>Welcome, {{ user.full_name }}</h2>
-            <p class="section-description">Your industrial training progress at a glance</p>
-          </div>
-          <span class="pill">{{ user.programme }} &bull; Semester {{ user.semester }}</span>
-        </div>
-
-        <p v-if="loadingElig || loadingPlc" class="state loading">Loading your progress...</p>
-
-        <div v-else class="overview-cards-grid">
-          <div class="metric-card card-blue">
-            <div class="card-icon" aria-hidden="true">📚</div>
-            <div class="card-content">
-              <span class="metric-label">Course Checklist</span>
-              <p class="metric-value">{{ elig.done }} / {{ elig.total }}</p>
-              <div class="progress-bar-bg" aria-hidden="true">
-                <div class="progress-bar-fill" :style="{ width: eligPct + '%' }"></div>
-              </div>
-              <p class="metric-subtext">{{ eligPct }}% of required courses completed</p>
-            </div>
-          </div>
-
-          <div class="metric-card card-purple">
-            <div class="card-icon" aria-hidden="true">📄</div>
-            <div class="card-content">
-              <span class="metric-label">Academic Transcript</span>
-              <p class="metric-value">{{ elig.transcript ? 'Uploaded' : 'Missing' }}</p>
-              <span class="metric-badge" :class="elig.transcript ? 'badge ok' : 'badge warn'">
-                {{ elig.eligible ? 'Eligible for placement' : 'Not yet eligible' }}
-              </span>
-              <p class="metric-subtext">PDF, verified on upload</p>
-            </div>
-          </div>
-
-          <div class="metric-card card-green">
-            <div class="card-icon" aria-hidden="true">🏢</div>
-            <div class="card-content">
-              <span class="metric-label">Placement</span>
-              <p class="metric-value">{{ plc.placement ? plc.placement.status : 'Not submitted' }}</p>
-              <span class="metric-badge badge info" v-if="plc.placement">{{ plc.placement.company_name }}</span>
-              <p class="metric-subtext" v-if="plc.placement">{{ plc.placement.start_date }} to {{ plc.placement.end_date }}</p>
-              <p class="metric-subtext" v-else>Choose a company and submit your details</p>
-            </div>
-          </div>
-
-          <div class="metric-card card-amber">
-            <div class="card-icon" aria-hidden="true">✉️</div>
-            <div class="card-content">
-              <span class="metric-label">Offer Letter</span>
-              <p class="metric-value">{{ plc.offer_letter ? 'Uploaded' : 'Missing' }}</p>
-              <span class="metric-badge" :class="plc.offer_letter ? 'badge ok' : 'badge warn'">
-                {{ plc.offer_letter ? 'Ready to attach' : 'Required for placement' }}
-              </span>
-              <p class="metric-subtext">Company acceptance letter (PDF)</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="quick-actions" v-if="!loadingElig && !loadingPlc">
-          <button class="btn btn-ghost btn-sm" @click="go('eligibility')">Update eligibility</button>
-          <button class="btn btn-ghost btn-sm" @click="go('companies')">Browse companies</button>
-          <button class="btn btn-sm" @click="go('placement')">Manage placement</button>
-        </div>
+        <module8-dashboard @navigate="handleNav"></module8-dashboard>
       </section>
 
       <!-- PROFILE -->
@@ -689,6 +626,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
