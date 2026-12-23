@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -13,6 +13,9 @@
   <!-- Header -->
   <header class="app-header">
     <div class="header-container">
+      <button type="button" class="menu-toggle" v-if="user" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
       <div class="brand-group">
         <div class="brand-logo" aria-hidden="true">MI</div>
         <div class="brand-text">
@@ -21,7 +24,11 @@
         </div>
       </div>
 
-      <nav class="main-nav" aria-label="Main navigation" v-if="user">
+      <nav class="main-nav" :class="{open: menuOpen}" aria-label="Main navigation" v-if="user">
+        <div class="drawer-head">
+          <span>Menu</span>
+          <button type="button" class="drawer-close" @click="menuOpen = false" aria-label="Close menu">&times;</button>
+        </div>
         <button type="button" class="nav-btn" v-for="n in menuItems" :key="n.key"
                 :class="{active: view === n.key}" @click="go(n.key)">
           <span class="nav-icon" v-html="navIcon(n.icon)"></span>
@@ -46,6 +53,8 @@
     </div>
   </header>
 
+  <div class="nav-backdrop" v-if="menuOpen && user" @click="menuOpen = false"></div>
+
   <!-- Main -->
   <main class="app-main">
     <div class="app-container">
@@ -59,6 +68,10 @@
 
       <!-- LOGIN -->
       <section v-else-if="view==='login'" class="panel auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" role="tab" :class="{active: view==='login'}" @click="go('login')">Login</button>
+          <button type="button" role="tab" :class="{active: view==='register'}" @click="go('register')">Register</button>
+        </div>
         <div class="section-header">
           <div>
             <h2>Welcome back</h2>
@@ -72,11 +85,14 @@
           <input id="lpass" type="password" v-model="loginForm.password" required>
           <button class="btn" :disabled="busy">{{ busy ? 'Logging in...' : 'Login' }}</button>
         </form>
-        <p class="small">No account yet? <a href="#" @click.prevent="go('register')">Register</a></p>
       </section>
 
       <!-- REGISTER -->
       <section v-else-if="view==='register'" class="panel auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" role="tab" :class="{active: view==='login'}" @click="go('login')">Login</button>
+          <button type="button" role="tab" :class="{active: view==='register'}" @click="go('register')">Register</button>
+        </div>
         <div class="section-header">
           <div>
             <h2>Student Registration</h2>
@@ -123,23 +139,51 @@
           </div>
           <button class="btn" :disabled="busy">{{ busy ? 'Registering...' : 'Register' }}</button>
         </form>
-        <p class="small">Already registered? <a href="#" @click.prevent="go('login')">Login</a></p>
       </section>
 
       <!-- STAFF HOME (academic supervisor, industrial supervisor, coordinator) -->
       <section v-else-if="view==='staff_home' && user" class="panel">
-        <div class="section-header">
-          <div>
-            <h2>Welcome, {{ user.full_name }}</h2>
-            <p class="section-description">{{ roleLabel }}</p>
-          </div>
+        <div class="hero">
+          <p class="hero-small">{{ roleLabel }}</p>
+          <h2>Welcome, {{ user.full_name }}</h2>
+          <p>Review your students' progress, logbooks and documents here.</p>
         </div>
-        <button class="btn" v-if="user.role === 'academic_supervisor'" @click="go('review_students')">View my students</button>
+
+        <template v-if="user.role === 'academic_supervisor'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Students under you</span>
+              <span class="stat-value">{{ loadingReview ? '...' : reviewStudents.length }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Quick action</span>
+              <button type="button" class="btn btn-sm" @click="go('review_students')">View all students</button>
+            </div>
+          </div>
+
+          <h3 class="subhead">Your students</h3>
+          <p v-if="loadingReview" class="state loading">Loading...</p>
+          <p v-else-if="reviewStudents.length === 0" class="state">No students found.</p>
+          <div class="mini-list" v-else>
+            <div class="mini-row" v-for="s in reviewStudents.slice(0, 5)" :key="s.id">
+              <div>
+                <strong>{{ s.full_name }}</strong>
+                <p class="muted">{{ s.matric_no }} - {{ s.programme }}</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" @click="openStudent(s.id)">View details</button>
+            </div>
+          </div>
+        </template>
         <p class="state" v-else>Your pages will be added here.</p>
       </section>
 
       <!-- DASHBOARD (Module 8) -->
       <section v-else-if="view==='dashboard' && user" class="panel">
+        <div class="hero">
+          <p class="hero-small">Industrial Training Portal</p>
+          <h2>Welcome back, {{ user.full_name }}</h2>
+          <p>Track your eligibility, placement, documents and weekly logbook.</p>
+        </div>
         <module8-dashboard @navigate="handleNav"></module8-dashboard>
       </section>
 
@@ -631,6 +675,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

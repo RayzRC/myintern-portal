@@ -316,6 +316,8 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'documents') loadDocuments();
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
       if (target === 'review_students') loadReviewStudents();
+      if (target === 'staff_home' && user.value && user.value.role === 'academic_supervisor') loadReviewStudents();
+      menuOpen.value = false;
       if (target === 'review_detail') loadReviewDetail();
       if (target === 'review_detail') { resetComments(); loadComments(); }
       if (target === 'feedback') loadFeedback();
@@ -785,8 +787,10 @@ function formatDocumentDate(value) {
 
     // Back to top button: show it after scrolling down a bit
     const showTop = ref(false);
+    const menuOpen = ref(false);
     const backToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
     onMounted(() => {
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuOpen.value = false; });
       window.addEventListener('scroll', () => { showTop.value = window.scrollY > 300; }, { passive: true });
     });
 
@@ -802,7 +806,7 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
+      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
 
 
       
