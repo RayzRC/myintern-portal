@@ -6,6 +6,151 @@
 
 const { createApp, ref, reactive, computed, onMounted } = Vue;
 
+// Module 8: Student Dashboard component. It reads GET api/dashboard (front controller route)
+const Module8Dashboard = {
+  name: 'Module8Dashboard',
+  props: {
+    endpoint: { type: String, default: 'api/dashboard' },
+  },
+  setup(props, { emit }) {
+    const loading = ref(true);
+    const error = ref('');
+    const data = ref(null);
+
+    const student = computed(() => data.value?.student ?? null);
+    const metrics = computed(() => data.value?.metrics ?? null);
+    const placement = computed(() => data.value?.placement ?? null);
+    const assignment = computed(() => data.value?.assignment ?? null);
+    const documents = computed(() => data.value?.documents ?? []);
+    const feedback = computed(() => data.value?.feedback ?? []);
+    const deadlines = computed(() => data.value?.deadlines ?? []);
+    const pendingActions = computed(() => data.value?.pending_actions ?? []);
+
+    const loadDashboard = async () => {
+      loading.value = true;
+      error.value = '';
+      try {
+        const res = await fetch(props.endpoint, { credentials: 'same-origin' });
+        const rawText = await res.text();
+        const body = rawText ? JSON.parse(rawText) : null;
+        if (!res.ok || !body || !body.success) throw new Error((body && body.message) || `HTTP ${res.status}`);
+        data.value = body.data;
+      } catch (err) {
+        data.value = null;
+        error.value = err?.message || 'Failed to load dashboard';
+      } finally {
+        loading.value = false;
+      }
+    };
+
+    const navigateTo = (route) => emit('navigate', route);
+    onMounted(loadDashboard);
+
+    return {
+      loading, error, student, metrics, placement, assignment,
+      documents, feedback, deadlines, pendingActions, loadDashboard, navigateTo,
+    };
+  },
+  template: `
+    <section class="m8-dashboard" aria-label="Student Dashboard">
+      <header class="m8-header">
+        <div>
+          <h2>Student Dashboard</h2>
+          <p v-if="student" class="m8-subtitle">
+            {{ student.full_name }} · {{ student.matric_no }} · {{ student.programme || 'Programme not set' }} (Sem {{ student.semester ?? '-' }})
+          </p>
+        </div>
+        <button type="button" class="m8-btn" @click="loadDashboard" :disabled="loading">
+          {{ loading ? 'Loading...' : 'Refresh' }}
+        </button>
+      </header>
+      <div v-if="loading && !metrics" class="m8-muted" role="status">Loading student dashboard...</div>
+      <div v-else-if="error" class="m8-error" role="alert">Could not load student dashboard: {{ error }}</div>
+      <template v-else-if="metrics">
+        <div class="m8-progress-card">
+          <div class="m8-row"><strong>Readiness Progress</strong><span>{{ metrics.completion_pct }}%</span></div>
+          <div class="m8-progress-track">
+            <div class="m8-progress-fill" :style="{ width: metrics.completion_pct + '%' }"></div>
+          </div>
+        </div>
+        <div class="m8-kpis">
+          <article class="m8-card">
+            <span class="m8-label">Eligibility</span>
+            <strong class="m8-value">{{ metrics.eligibility_status }}</strong>
+            <small class="m8-muted">{{ metrics.credit_hours_passed }} credits passed</small>
+          </article>
+          <article class="m8-card">
+            <span class="m8-label">Courses Completed</span>
+            <strong class="m8-value">{{ metrics.completed_courses }} / {{ metrics.total_courses }}</strong>
+          </article>
+          <article class="m8-card">
+            <span class="m8-label">Placement Status</span>
+            <strong class="m8-value">{{ metrics.placement_status }}</strong>
+            <small class="m8-muted">{{ placement ? placement.company_name : 'No placement yet' }}</small>
+          </article>
+          <article class="m8-card">
+            <span class="m8-label">Documents</span>
+            <strong class="m8-value">{{ metrics.documents_count }}</strong>
+            <small class="m8-muted">
+              Transcript: {{ metrics.has_transcript ? 'Uploaded' : 'Missing' }} · Offer: {{ metrics.has_offer_letter ? 'Uploaded' : 'Missing' }}
+            </small>
+          </article>
+        </div>
+        <div class="m8-grid">
+          <article class="m8-panel">
+            <h3>Pending Actions</h3>
+            <ul v-if="pendingActions.length" class="m8-list">
+              <li v-for="item in pendingActions" :key="item.id" class="m8-row">
+                <span>{{ item.label }}</span>
+                <button type="button" class="m8-link-btn" @click="navigateTo(item.route)">Open</button>
+              </li>
+            </ul>
+            <p v-else class="m8-muted">All required items are complete.</p>
+          </article>
+          <article class="m8-panel">
+            <h3>Placement &amp; Deadlines</h3>
+            <template v-if="placement">
+              <p><strong>{{ placement.company_name }}</strong> — {{ placement.position || 'Intern' }}</p>
+              <p class="m8-muted">{{ placement.location || '' }} · {{ placement.start_date || '?' }} to {{ placement.end_date || '?' }}</p>
+            </template>
+            <p v-else class="m8-muted">No placement record found.</p>
+            <ul v-if="deadlines.length" class="m8-list">
+              <li v-for="dl in deadlines" :key="dl.id" class="m8-row">
+                <span>{{ dl.title }}</span><strong>{{ dl.due_date }}</strong>
+              </li>
+            </ul>
+          </article>
+        </div>
+        <div class="m8-grid">
+          <article class="m8-panel">
+            <h3>Uploaded Documents</h3>
+            <ul v-if="documents.length" class="m8-list">
+              <li v-for="doc in documents" :key="doc.id" class="m8-row">
+                <span><strong>{{ doc.doc_type }}</strong> — {{ doc.original_name || doc.stored_name }}</span>
+                <small class="m8-muted">{{ doc.uploaded_at }}</small>
+              </li>
+            </ul>
+            <p v-else class="m8-muted">No documents uploaded.</p>
+          </article>
+          <article class="m8-panel">
+            <h3>Supervisor &amp; Feedback ({{ metrics.feedback_count }})</h3>
+            <p v-if="assignment" class="m8-muted">
+              Assigned: {{ assignment.supervisor_name || 'Supervisor' }}<span v-if="assignment.supervisor_role"> · {{ assignment.supervisor_role }}</span>
+            </p>
+            <ul v-if="feedback.length" class="m8-list">
+              <li v-for="fb in feedback" :key="fb.id" class="m8-feedback-item">
+                <p>{{ fb.comments }}</p>
+                <small class="m8-muted"><span v-if="fb.category">{{ fb.category }} · </span>{{ fb.created_at }}</small>
+              </li>
+            </ul>
+            <p v-else class="m8-muted">No feedback entries available.</p>
+          </article>
+        </div>
+      </template>
+    </section>
+  `,
+};
+
 // One helper for every API call
 async function api(path, options = {}) {
   try {
@@ -23,6 +168,7 @@ async function api(path, options = {}) {
 }
 
 createApp({
+  components: { Module8Dashboard },
   setup() {
     const view = ref('login');
     const user = ref(null);
@@ -173,6 +319,13 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'review_detail') loadReviewDetail();
       if (target === 'review_detail') { resetComments(); loadComments(); }
       if (target === 'feedback') loadFeedback();
+    }
+
+    // Module 8: the dashboard sends routes like '#eligibility', '#documents', '#placement'
+    function handleNav(route) {
+      if (!route) return;
+      const target = String(route).replace(/^#/, '');
+      if (studentViews.includes(target)) go(target);
     }
 
     function fillProfile() {
@@ -619,7 +772,7 @@ function formatDocumentDate(value) {
       view, user, checking, busy, errors, notice, programmes,
       loginForm, regForm, profileForm,
       companies, search, loadingCompanies, companiesError,
-      go, doRegister, doLogin, saveProfile, loadCompanies, logout,
+      go, handleNav, doRegister, doLogin, saveProfile, loadCompanies, logout,
       elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
       plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
       // Module 5: Document Management view bindings

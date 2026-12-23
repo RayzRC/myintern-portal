@@ -1,0 +1,187 @@
+<?php
+if (!isset($resource)) { http_response_code(403); exit; }
+if ($resource !== 'dashboard') return;          // must come before requireRole
+
+// Module 8: student dashboard. GET /api/dashboard
+if ($method !== 'GET') {
+    apiResponse(false, "Method not allowed", null, 405);
+}
+$userId = requireRole('student');   // the user id always comes from the session
+
+function tableExists(PDO $pdo, string $table): bool {
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = DATABASE() AND table_name = ?'
+    );
+    $stmt->execute([$table]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+function columnExists(PDO $pdo, string $table, string $column): bool {
+    $stmt = $pdo->prepare(
+        'SELECT COUNT(*) FROM information_schema.columns
+         WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?'
+    );
+    $stmt->execute([$table, $column]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+// 1. Student profile & optional course completion
+$hasCreditCol = columnExists($pdo, 'users', 'credit_hours_passed');
+$creditSelect = $hasCreditCol ? 'u.credit_hours_passed' : '0 AS credit_hours_passed';
+
+if (tableExists($pdo, 'student_courses')) {
+    $stmt = $pdo->prepare(
+        "SELECT u.id, u.matric_no, u.full_name, u.email, u.phone, u.programme, u.semester, u.role, {$creditSelect},
+                COUNT(sc.course_id) AS completed_courses
+         FROM users u
+         LEFT JOIN student_courses sc ON sc.user_id = u.id AND sc.completed = 1
+         WHERE u.id = ?
+         GROUP BY u.id"
+    );
+} else {
+    $stmt = $pdo->prepare(
+        "SELECT u.id, u.matric_no, u.full_name, u.email, u.phone, u.programme, u.semester, u.role, {$creditSelect},
+                0 AS completed_courses
+         FROM users u
+         WHERE u.id = ?"
+    );
+}
+$stmt->execute([$userId]);
+$student = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$student) {
+    apiResponse(false, "Student record not found", null, 404);
+}
+
+$totalCourses = tableExists($pdo, 'courses')
+    ? (int) $pdo->query('SELECT COUNT(*) FROM courses')->fetchColumn()
+    : 0;
+
+// 2. Placement & company
+$placement = null;
+if (tableExists($pdo, 'placements') && tableExists($pdo, 'companies')) {
+    $stmt = $pdo->prepare(
+        'SELECT p.id, p.position, p.start_date, p.end_date, p.status, p.offer_letter_id, p.created_at,
+                c.company_name, c.company_nature, c.training_area, c.location
+         FROM placements p
+         INNER JOIN companies c ON c.id = p.company_id
+         WHERE p.user_id = ?
+         LIMIT 1'
+    );
+    $stmt->execute([$userId]);
+    $placement = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+// 3. Uploaded documents
+$documents = [];
+if (tableExists($pdo, 'documents')) {
+    $hasDocStatus = columnExists($pdo, 'documents', 'status');
+    $docCols = $hasDocStatus
+        ? 'id, doc_type, original_name, stored_name, status, uploaded_at'
+        : 'id, doc_type, original_name, stored_name, uploaded_at';
+
+    $stmt = $pdo->prepare(
+        "SELECT {$docCols}
+         FROM documents
+         WHERE user_id = ?
+         ORDER BY uploaded_at DESC"
+    );
+    $stmt->execute([$userId]);
+    $documents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+$docTypes       = array_column($documents, 'doc_type');
+$hasTranscript  = in_array('transcript', $docTypes, true);
+$hasOfferLetter = in_array('offer_letter', $docTypes, true);
+
+// 4. Supervisor assignment & feedback (from module7.sql)
+$assignment = null;
+$feedback   = [];
+if (tableExists($pdo, 'supervisor_assignments') && tableExists($pdo, 'supervisor_feedback')) {
+    $stmt = $pdo->prepare(
+        'SELECT sa.id, sa.assigned_at,
+                u.full_name AS supervisor_name, u.role AS supervisor_role
+         FROM supervisor_assignments sa
+         LEFT JOIN users u ON u.id = sa.supervisor_id
+         WHERE sa.student_id = ?
+         ORDER BY sa.id DESC
+         LIMIT 1'
+    );
+    $stmt->execute([$userId]);
+    $assignment = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+
+    $stmt = $pdo->prepare(
+        'SELECT sf.id, sf.category, sf.logbook_id, sf.comment AS comments, sf.created_at,
+                sa.id AS assignment_id, u.full_name AS supervisor_name
+         FROM supervisor_feedback sf
+         LEFT JOIN supervisor_assignments sa ON sa.student_id = sf.student_id
+         LEFT JOIN users u ON u.id = sf.supervisor_id
+         WHERE sf.student_id = ?
+         GROUP BY sf.id
+         ORDER BY sf.created_at DESC'
+    );
+    $stmt->execute([$userId]);
+    $feedback = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// 5. Eligibility & progress checks (derived strictly from DB rows)
+$creditHours = (int) ($student['credit_hours_passed'] ?? 0);
+$eligible    = isEligible($pdo, $userId);   // same rule as the Eligibility module
+
+$checks = 0;
+if ($eligible) $checks++;
+if ($hasTranscript) $checks++;
+if ($hasOfferLetter) $checks++;
+if ($placement !== null && $placement['status'] === 'Approved') $checks++;
+
+$pendingActions = [];
+if (!$eligible) {
+    $pendingActions[] = ['id' => 'credits', 'label' => 'Complete required credit hours for eligibility', 'route' => '#eligibility'];
+}
+if (!$hasTranscript) {
+    $pendingActions[] = ['id' => 'transcript', 'label' => 'Upload academic transcript', 'route' => '#documents'];
+}
+if (!$hasOfferLetter) {
+    $pendingActions[] = ['id' => 'offer', 'label' => 'Upload offer letter', 'route' => '#documents'];
+}
+if (!$placement) {
+    $pendingActions[] = ['id' => 'placement', 'label' => 'Submit internship placement application', 'route' => '#placement'];
+} elseif ($placement['status'] !== 'Approved') {
+    $pendingActions[] = [
+        'id'    => 'placement-approval',
+        'label' => 'Placement is ' . $placement['status'] . ' — awaiting approval',
+        'route' => '#placement',
+    ];
+}
+
+$deadlines = [];
+if ($placement && !empty($placement['end_date'])) {
+    $deadlines[] = [
+        'id'       => 'placement-end',
+        'title'    => 'Placement End Date — ' . $placement['company_name'],
+        'due_date' => $placement['end_date'],
+    ];
+}
+
+apiResponse(true, "Dashboard retrieved", [
+    'student'         => $student,
+    'assignment'      => $assignment,
+    'placement'       => $placement,
+    'documents'       => $documents,
+    'feedback'        => $feedback,
+    'deadlines'       => $deadlines,
+    'pending_actions' => $pendingActions,
+    'metrics' => [
+        'eligibility_status'  => $eligible ? 'Eligible' : 'Not Eligible',
+        'credit_hours_passed' => $creditHours,
+        'completed_courses'   => (int) $student['completed_courses'],
+        'total_courses'       => $totalCourses,
+        'documents_count'     => count($documents),
+        'has_transcript'      => $hasTranscript,
+        'has_offer_letter'    => $hasOfferLetter,
+        'placement_status'    => $placement['status'] ?? 'Not Submitted',
+        'feedback_count'      => count($feedback),
+        'completion_pct'      => (int) round(($checks / 4) * 100),
+    ],
+]);
