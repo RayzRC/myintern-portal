@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=10">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -24,7 +24,7 @@
       <nav class="main-nav" aria-label="Main navigation" v-if="user">
         <button type="button" class="nav-btn" v-for="n in menuItems" :key="n.key"
                 :class="{active: view === n.key}" @click="go(n.key)">
-          <span aria-hidden="true">{{ n.icon }}</span>
+          <span class="nav-icon" v-html="navIcon(n.icon)"></span>
           <span>{{ n.label }}</span>
         </button>
       </nav>
@@ -299,9 +299,9 @@
             <h2>Industrial Training Placement</h2>
             <p class="section-description">Confirm your company and submit your offer letter</p>
           </div>
-          <span class="badge"
+          <span class="badge status"
                 v-if="plc.placement"
-                :class="plc.placement.status === 'Approved' ? 'ok' : plc.placement.status === 'Rejected' ? 'err' : 'warn'">
+                :class="logBadge[plc.placement.status] || 'st-draft'">
             {{ plc.placement.status }}
           </span>
         </div>
@@ -414,16 +414,16 @@
         <article class="card" v-for="l in logs" :key="l.id">
           <div class="card-top">
             <h3>Week {{ l.week_no }}</h3>
-            <span class="badge" :class="logBadge[l.status]">{{ l.status }}</span>
+            <span class="badge status" :class="logBadge[l.status]">{{ l.status }}</span>
           </div>
           <p class="muted">{{ l.start_date }} to {{ l.end_date }}</p>
           <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
           <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
           <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
-          <template v-if="l.status === 'Draft'">
+          <div class="action-row" v-if="l.status === 'Draft'">
             <button class="btn btn-ghost btn-sm" @click="editLog(l)">Edit</button>
             <button class="btn btn-sm" :disabled="busy || editingId === l.id" @click="submitLog(l)">Submit</button>
-          </template>
+          </div>
         </article>
       </section>
 
@@ -478,8 +478,7 @@
               <p class="muted">{{ documentTypeLabel(doc.doc_type) }}</p>
               <p class="muted">Uploaded {{ formatDocumentDate(doc.uploaded_at) }}</p>
             </div>
-            <span class="badge"
-                  :class="doc.status === 'Approved' || doc.status === 'Reviewed' ? 'ok' : doc.status === 'Submitted' ? 'info' : 'warn'">
+            <span class="badge status" :class="logBadge[doc.status] || 'st-draft'">
               {{ doc.status }}
             </span>
             <div class="document-actions">
@@ -544,7 +543,7 @@
           <div class="card">
             <div class="card-top">
               <h3>Company and Placement</h3>
-              <span class="badge info" v-if="reviewDetail.placement">{{ reviewDetail.placement.status }}</span>
+              <span class="badge status" :class="logBadge[reviewDetail.placement.status] || 'st-draft'" v-if="reviewDetail.placement">{{ reviewDetail.placement.status }}</span>
             </div>
             <template v-if="reviewDetail.placement">
               <p><strong>{{ reviewDetail.placement.company_name }}</strong> ({{ reviewDetail.placement.company_nature }})</p>
@@ -568,14 +567,16 @@
           <article class="card" v-for="l in reviewDetail.logbooks" :key="l.id">
             <div class="card-top">
               <h3>Week {{ l.week_no }}</h3>
-              <span class="badge" :class="logBadge[l.status]">{{ l.status }}</span>
+              <span class="badge status" :class="logBadge[l.status]">{{ l.status }}</span>
             </div>
             <p class="muted">{{ l.start_date }} to {{ l.end_date }}</p>
             <p class="log-text"><strong>Activities:</strong> {{ l.activities }}</p>
             <p class="log-text"><strong>Learning outcomes:</strong> {{ l.learning_outcomes }}</p>
             <p class="log-text" v-if="l.challenges"><strong>Challenges:</strong> {{ l.challenges }}</p>
-            <button type="button" class="btn btn-ghost btn-sm" v-if="l.status === 'Submitted'" :disabled="busy" @click="setLogStatus(l, 'Reviewed')">Mark reviewed</button>
-            <button type="button" class="btn btn-sm" v-if="l.status !== 'Approved'" :disabled="busy" @click="setLogStatus(l, 'Approved')">Approve</button>
+            <div class="action-row" v-if="l.status !== 'Approved'">
+              <button type="button" class="btn btn-ghost btn-sm" v-if="l.status === 'Submitted'" :disabled="busy" @click="setLogStatus(l, 'Reviewed')">Mark reviewed</button>
+              <button type="button" class="btn btn-sm" v-if="l.status !== 'Approved'" :disabled="busy" @click="setLogStatus(l, 'Approved')">Approve</button>
+            </div>
           </article>
 
           <form class="card" @submit.prevent="addComment">
@@ -621,11 +622,15 @@
     </div>
   </main>
 
+  <button type="button" class="back-to-top" :class="{show: showTop}" @click="backToTop" aria-label="Back to top" title="Back to top">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+  </button>
+
   <footer class="app-footer">
     <p>MyIntern &bull; KK34703 Web Engineering &bull; Semester 1 2026/2027</p>
   </footer>
 </div>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

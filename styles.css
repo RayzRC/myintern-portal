@@ -783,3 +783,139 @@ textarea { width: 100%; padding: .65rem .8rem; border: 1px solid var(--border-co
 .m8-link-btn { padding: .3rem .65rem; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: .82rem; font-weight: 600; cursor: pointer; flex-shrink: 0; }
 .m8-link-btn:hover { background: var(--accent-light); }
 .m8-feedback-item p { margin: 0 0 .25rem; }
+
+/* ================================================================
+   UI polish (ui-polish branch)
+   Overrides the older rules above. Keep this block at the END of the file.
+   ================================================================ */
+
+:root {
+  --badge-draft-bg: #f1f5f9;     --badge-draft-text: #475569;
+  --badge-review-bg: #ede9fe;    --badge-review-text: #5b21b6;
+}
+body.dark-mode {
+  --badge-draft-bg: #475569;     --badge-draft-text: #f1f5f9;
+  --badge-review-bg: #4c1d95;    --badge-review-text: #ddd6fe;
+}
+
+/* ---------- Top menu (same style as StreakCreator) ---------- */
+.main-nav {
+  order: 3; width: 100%;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: .25rem;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  padding-top: .6rem; border-top: 1px solid var(--border-color);
+}
+.nav-btn {
+  flex-shrink: 0; display: flex; align-items: center; gap: .55rem;
+  padding: .55rem .95rem; border: 0; border-radius: var(--radius-md);
+  background: transparent; color: var(--text-muted);
+  font: inherit; font-size: .9rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.nav-icon { display: inline-flex; }
+.nav-icon svg { display: block; }
+.nav-btn:hover { background: var(--bg-surface-elevated); color: var(--text-main); }
+.nav-btn.active { background: var(--accent-light); color: var(--accent); font-weight: 700; }
+body.dark-mode .nav-btn.active { background: var(--accent-light); color: #bfdbfe; }
+
+/* ---------- Spacing between buttons ---------- */
+.action-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
+.action-row .btn { margin-top: 0; }
+.document-actions, .check-actions { gap: .6rem; }
+
+/* ---------- Status badges: one size, one shape ---------- */
+.badge, .metric-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: .25rem .75rem; border-radius: var(--radius-full);
+  font-size: .75rem; font-weight: 700; line-height: 1.4; white-space: nowrap;
+}
+.badge.status { min-width: 5.5rem; }
+.badge.st-draft     { background: var(--badge-draft-bg);   color: var(--badge-draft-text); }
+.badge.st-submitted { background: var(--badge-info-bg);    color: var(--badge-info-text); }
+.badge.st-reviewed  { background: var(--badge-review-bg);  color: var(--badge-review-text); }
+.badge.st-approved  { background: var(--badge-success-bg); color: var(--badge-success-text); }
+.badge.st-rejected  { background: var(--badge-error-bg);   color: var(--badge-error-text); }
+.document-row > .badge { justify-self: start; }
+
+@media (max-width: 768px) {
+  .nav-btn { padding: .45rem .7rem; font-size: .82rem; gap: .4rem; }
+}
+
+/* documents: fixed columns so every badge and button lines up row to row */
+.document-row { grid-template-columns: auto minmax(180px, 1fr) 6.5rem 10rem; }
+.document-row > .badge { justify-self: center; }
+.document-actions { justify-content: flex-end; }
+@media (max-width: 768px) {
+  .document-row { grid-template-columns: auto 1fr; }
+  .document-row > .badge { justify-self: start; }
+  .document-actions { justify-content: flex-start; }
+}
+
+/* Delete button: the duplicate .btn rule above was turning it blue */
+.btn.btn-danger { background: var(--badge-error-bg); color: var(--badge-error-text); border: 1px solid var(--badge-error-text); }
+body.dark-mode .btn.btn-danger { color: var(--badge-error-text); }
+
+/* ---------- Left sidebar menu (desktop) ---------- */
+:root { --header-h: 76px; --sidebar-w: 230px; }
+.header-container { min-height: var(--header-h); }
+
+@media (min-width: 769px) {
+  .header-container { max-width: none; flex-wrap: nowrap; }
+  .main-nav {
+    position: fixed; top: calc(var(--header-h) + 1px); left: 0; bottom: 0;
+    width: var(--sidebar-w); order: 0;
+    flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: .3rem;
+    overflow-y: auto; overflow-x: hidden;
+    padding: 1rem .75rem; border-top: 0; border-right: 1px solid var(--border-color);
+    background: var(--bg-surface); z-index: 90;
+  }
+  .nav-btn { width: 100%; padding: .7rem 1rem; }
+  #app:has(.main-nav) .app-main,
+  #app:has(.main-nav) .app-footer { margin-left: var(--sidebar-w); }
+}
+
+/* ---------- Spacing + badge size (override) ---------- */
+.action-row { gap: 1rem; }
+.badge.status { width: 7rem; min-width: 7rem; min-height: 2rem; font-size: .8rem; }
+.document-row { grid-template-columns: auto minmax(180px, 1fr) 7rem 10rem; }
+@media (max-width: 768px) { .document-row { grid-template-columns: auto 1fr; } }
+
+/* ---------- Keep the header fixed when scrolling (desktop) ---------- */
+@media (min-width: 769px) {
+  .app-header { position: fixed; top: 0; left: 0; right: 0; }
+  #app { padding-top: calc(var(--header-h) + 1px); }
+}
+
+/* ---------- Smooth scrolling + back to top button ---------- */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.back-to-top {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 120;
+  width: 44px; height: 44px; border: 0; border-radius: var(--radius-full);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; box-shadow: var(--shadow-md); cursor: pointer;
+  opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity var(--transition-normal), transform var(--transition-normal), visibility var(--transition-normal);
+}
+.back-to-top.show { opacity: 1; visibility: visible; transform: none; }
+.back-to-top:hover { transform: translateY(-2px); }
+body.dark-mode .back-to-top { color: #0f172a; }
+
+/* ---------- Dark mode fixes: inputs, placeholders, ghost buttons ---------- */
+body.dark-mode { color-scheme: dark; }
+body.dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+body.dark-mode select,
+body.dark-mode textarea {
+  background: #0f172a; color: var(--text-main); border: 1px solid #64748b;
+}
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder { color: #94a3b8; opacity: 1; }
+body.dark-mode input:focus, body.dark-mode select:focus, body.dark-mode textarea:focus { border-color: var(--border-focus); }
+body.dark-mode .btn.btn-ghost { background: #1e293b; color: var(--text-main); border: 1px solid #64748b; }
+body.dark-mode .btn.btn-ghost:hover { background: #0f172a; }
+body.dark-mode .btn:disabled { opacity: .7; }
+
+/* ---------- Same height for badges and small buttons ---------- */
+.btn.btn-sm { box-sizing: border-box; height: 2.25rem; padding-top: 0; padding-bottom: 0; }
+.badge.status { box-sizing: border-box; height: 2.25rem; min-height: 0; }
+.document-row > .badge, .card-top > .badge { align-self: center; }

@@ -179,22 +179,22 @@ createApp({
 
     // Menu for students (group members: add your student page here)
     const studentNav = [
-      { key: 'dashboard',   icon: '🏠', label: 'Dashboard' },
-      { key: 'profile',     icon: '👤', label: 'Profile' },
-      { key: 'companies',   icon: '🏢', label: 'Companies' },
-      { key: 'eligibility', icon: '✅', label: 'Eligibility' },
-      { key: 'placement',   icon: '📌', label: 'Placement' },
+      { key: 'dashboard',   icon: 'home', label: 'Dashboard' },
+      { key: 'profile',     icon: 'user', label: 'Profile' },
+      { key: 'companies',   icon: 'building', label: 'Companies' },
+      { key: 'eligibility', icon: 'check', label: 'Eligibility' },
+      { key: 'placement',   icon: 'pin', label: 'Placement' },
       // Module 5: Document Management
-      { key: 'documents',   icon: '📁', label: 'Documents' },
-      { key: 'feedback',    icon: '💬', label: 'Feedback' },
-      { key: 'logbook',     icon: '📓', label: 'Logbook' }
+      { key: 'documents',   icon: 'folder', label: 'Documents' },
+      { key: 'feedback',    icon: 'chat', label: 'Feedback' },
+      { key: 'logbook',     icon: 'book', label: 'Logbook' }
     ];
 
     // Menu for academic supervisor, industrial supervisor and coordinator
     // (Module 7: add your supervisor pages here)
     const staffNav = [
-      { key: 'staff_home', icon: '🏠', label: 'Home' },
-      { key: 'review_students', icon: '🎓', label: 'My Students', role: 'academic_supervisor' }
+      { key: 'staff_home', icon: 'home', label: 'Home' },
+      { key: 'review_students', icon: 'students', label: 'My Students', role: 'academic_supervisor' }
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
@@ -617,7 +617,22 @@ function formatDocumentDate(value) {
     const loadingLog = ref(false);
     const editingId = ref(null);
     const logForm = reactive({ week_no: '', start_date: '', end_date: '', activities: '', learning_outcomes: '', challenges: '' });
-    const logBadge = { Draft: 'warn', Submitted: 'info', Reviewed: 'info', Approved: 'ok' };
+    // One colour map for every status badge (documents, logbook, placement, supervisor pages)
+    const logBadge = { Draft: 'st-draft', Submitted: 'st-submitted', Reviewed: 'st-reviewed', Approved: 'st-approved', Rejected: 'st-rejected' };
+
+    // Line icons for the top menu (stroke uses currentColor so it follows the text colour)
+    const navIconPaths = {
+      home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
+      building: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+      check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+      pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+      folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>',
+      chat: '<path d="M21 12a8 8 0 01-11.5 7.2L4 20l1-4.5A8 8 0 1121 12z"/>',
+      book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2V5z"/><path d="M4 19a2 2 0 012-2h13"/>',
+      students: '<path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/>'
+    };
+    const navIcon = (name) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (navIconPaths[name] || '') + '</svg>';
 
     function resetLogForm() {
       editingId.value = null;
@@ -768,6 +783,13 @@ function formatDocumentDate(value) {
 
     onMounted(checkSession);
 
+    // Back to top button: show it after scrolling down a bit
+    const showTop = ref(false);
+    const backToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    onMounted(() => {
+      window.addEventListener('scroll', () => { showTop.value = window.scrollY > 300; }, { passive: true });
+    });
+
     return {
       view, user, checking, busy, errors, notice, programmes,
       loginForm, regForm, profileForm,
@@ -780,7 +802,7 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
+      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
 
 
       
