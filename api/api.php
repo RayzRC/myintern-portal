@@ -72,5 +72,6 @@ require __DIR__ . '/routes/placement.php';
 require __DIR__ . '/routes/logbook.php';   
 require __DIR__ . '/routes/review.php';
 require __DIR__ . '/routes/dashboard.php';
+require __DIR__ . '/routes/approval.php';
 
 apiResponse(false, "Endpoint not found", null, 404);

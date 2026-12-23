@@ -41,9 +41,10 @@ submit a placement with an offer letter.
 | Industrial Supervisor | industrial@example.com | Staff12345 | STAFF002   |
 | Coordinator           | coordinator@example.com| Staff12345 | STAFF003   |
 
-Staff accounts have no pages yet. After login they only see a home page,
-and the group modules (5-8) will add the rest. Students cannot register
-as staff (new accounts are always students).
+The academic supervisor reviews assigned students and marks their company as
+Recommended or Not Recommended. The coordinator can view all students and approve or reject
+recommended placements. The industrial supervisor has a login only. Students
+cannot register as staff (new accounts are always students).
 ## Modules
 
 | #   | Module                   | What it does                                                    |
@@ -87,6 +88,8 @@ placement cannot be changed.
 | POST           | /api/documents/offer_letter  | Upload offer letter (PDF)                   |
 | GET            | /api/documents/{id}/download | Download own document                       |
 | GET, POST, PUT | /api/placement               | View / submit / update placement            |
+| GET            | /api/approval/placements     | Coordinator: all student placements         |
+| PUT            | /api/approval/placements/{id}/status | Supervisor: recommend. Coordinator: approve |
 
 All responses are JSON: `{ "success": true/false, "message": "...", "data": ... }`
 
@@ -119,7 +122,8 @@ myIntern/
 ├── api/
 │   ├── api.php       Front controller (router) and helpers
 │   ├── config.php    Database connection
-│   └── routes/       auth, profile, companies, eligibility, documents, placement
+│   └── routes/       auth, profile, companies, eligibility, documents, placement,
+│                     logbook, review, dashboard, approval
 ├── uploads/          Uploaded PDFs (access denied by .htaccess)
 └── database/database.sql
 ```

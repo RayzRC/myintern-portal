@@ -148,9 +148,15 @@ if (!$hasOfferLetter) {
 if (!$placement) {
     $pendingActions[] = ['id' => 'placement', 'label' => 'Submit internship placement application', 'route' => '#placement'];
 } elseif ($placement['status'] !== 'Approved') {
+    $nextStep = [
+        'Submitted'       => 'Placement is waiting for the academic supervisor',
+        'Recommended'     => 'Placement is waiting for coordinator approval',
+        'Not Recommended' => 'Company was not recommended — update your placement',
+        'Rejected'        => 'Placement was rejected — update and submit it again',
+    ];
     $pendingActions[] = [
         'id'    => 'placement-approval',
-        'label' => 'Placement is ' . $placement['status'] . ' — awaiting approval',
+        'label' => $nextStep[$placement['status']] ?? 'Placement is ' . $placement['status'],
         'route' => '#placement',
     ];
 }
