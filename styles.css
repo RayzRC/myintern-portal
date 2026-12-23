@@ -1016,3 +1016,12 @@ html, body { overflow-x: clip; }
   .header-actions .theme-toggle-btn { width: 2.5rem; padding: 0; }
   .header-actions .user-chip, .header-actions .theme-text { display: none; }
 }
+
+/* ================= Supervisor student rows on phone ================= */
+.mini-row .btn { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 768px) {
+  .mini-row { flex-direction: column; align-items: stretch; gap: .6rem; }
+  .mini-row .btn { width: 100%; }
+  .stat-card .btn { width: 100%; }
+  .card > .btn.btn-sm { width: 100%; }
+}
