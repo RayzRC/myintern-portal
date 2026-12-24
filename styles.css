@@ -998,7 +998,7 @@ html, body { overflow-x: clip; }
 }
 /* Login and Register: same width, tabs stay in the same place */
 .auth-panel, #app:has(.auth-panel) .auth-panel:has(input#matric) { max-width: 600px; }
-#app:has(.auth-panel) .app-container { margin: 2.5rem auto auto; }
+#app:has(.auth-panel) .app-container { margin: 0 auto auto; }
 
 /* ================= Header buttons: same height ================= */
 .header-actions { align-items: stretch; }
@@ -1026,3 +1026,18 @@ html, body { overflow-x: clip; }
   .card > .btn.btn-sm { width: 100%; }
 }
 .stat-value.stat-text { font-size: 1.15rem; line-height: 1.4; }
+
+/* Dashboard: logbook progress, alert panel, date on one line */
+.m8-date { white-space: nowrap; }
+.m8-alert { background: var(--badge-warning-bg, #fef3c7); border-color: var(--badge-warning-text, #b45309); }
+.m8-alert h3 { display: flex; align-items: center; gap: .5rem; }
+.m8-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .4rem; border-radius: 999px; background: var(--badge-warning-text, #b45309); color: var(--badge-warning-bg, #fff); font-size: .75rem; font-weight: 700; }
+.m8-alert .m8-list li { border-top-color: rgba(0,0,0,.12); }
+/* Form hints */
+.field-hint { display: block; margin-top: .3rem; font-size: .82rem; }
+.field-hint.bad { color: var(--badge-error-text, #b91c1c); }
+.field-hint.good { color: var(--badge-success-text, #15803d); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.auth-links { margin-top: 1rem; text-align: left; font-size: .9rem; }
+.auth-panel form > .btn { display: block; width: 100%; }

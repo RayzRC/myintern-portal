@@ -60,6 +60,33 @@ if ($method === 'POST' && $action === 'login') {
     apiResponse(true, "Login successful", $user);
 }
 
+/* FORGOT PASSWORD section (all roles).
+   No email server on XAMPP, so identity is checked with matric no. + email + mobile number. */
+if ($method === 'POST' && $action === 'reset') {
+    $matric   = strtoupper(trim($input['matric_no'] ?? ''));
+    $email    = trim($input['email'] ?? '');
+    $phone    = trim($input['phone'] ?? '');
+    $password = $input['password'] ?? '';
+
+    if ($matric === '' || $email === '' || $phone === '') {
+        apiResponse(false, "Matric No., email and mobile number are required", null, 400);
+    }
+    if (strlen($password) < 8) {
+        apiResponse(false, "Password must be at least 8 characters", null, 400);
+    }
+    $stmt = $pdo->prepare(
+        "SELECT id FROM users WHERE matric_no = ? AND email = ? AND phone = ?"
+    );
+    $stmt->execute([$matric, $email, $phone]);
+    $row = $stmt->fetch();
+    if (!$row) {
+        apiResponse(false, "The details do not match any account", null, 404);
+    }
+    $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?")
+        ->execute([password_hash($password, PASSWORD_DEFAULT), $row['id']]);
+    apiResponse(true, "Password changed");
+}
+
 /* WHO AM I section(Vue uses this on page load) */
 if ($method === 'GET' && $action === 'me') {
     $id = requireLogin();

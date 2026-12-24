@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=18">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -85,6 +85,35 @@
           <input id="lpass" type="password" v-model="loginForm.password" required>
           <button class="btn" :disabled="busy">{{ busy ? 'Logging in...' : 'Login' }}</button>
         </form>
+        <p class="auth-links"><button type="button" class="link-btn" @click="go('forgot')">Forgot password?</button></p>
+      </section>
+
+      <!-- FORGOT PASSWORD -->
+      <section v-else-if="view==='forgot'" class="panel auth-panel">
+        <div class="section-header">
+          <div>
+            <h2>Reset password</h2>
+            <p class="section-description">Enter the details saved in your account, then choose a new password.</p>
+          </div>
+        </div>
+        <form @submit.prevent="doReset">
+          <label for="fmatric">Matric No. or Staff ID</label>
+          <input id="fmatric" v-model="resetForm.matric_no" placeholder="BI23110001" required>
+          <label for="femail">Email</label>
+          <input id="femail" type="email" v-model="resetForm.email" required>
+          <label for="fphone">Mobile Number</label>
+          <input id="fphone" type="tel" inputmode="numeric" maxlength="11" v-model="resetForm.phone" @input="resetForm.phone = resetForm.phone.replace(/\D/g, '')" required>
+          <label for="fpass">New Password (min 8 characters)</label>
+          <input id="fpass" type="password" v-model="resetForm.password" required>
+          <small v-if="resetForm.password && resetForm.password.length < 8" class="field-hint bad">At least 8 characters</small>
+          <label for="fconf">Confirm New Password</label>
+          <input id="fconf" type="password" v-model="resetForm.confirm" required>
+          <small v-if="resetForm.confirm" class="field-hint" :class="resetForm.password === resetForm.confirm ? 'good' : 'bad'">
+            {{ resetForm.password === resetForm.confirm ? 'Passwords match' : 'Passwords do not match' }}
+          </small>
+          <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Change password' }}</button>
+        </form>
+        <p class="auth-links"><button type="button" class="link-btn" @click="go('login')">Back to login</button></p>
       </section>
 
       <!-- REGISTER -->
@@ -115,7 +144,8 @@
             </div>
             <div class="field">
               <label for="rphone">Mobile Number</label>
-              <input id="rphone" type="tel" v-model="regForm.phone" placeholder="0123456789" required>
+              <input id="rphone" type="tel" inputmode="numeric" maxlength="11" v-model="regForm.phone" @input="regForm.phone = regForm.phone.replace(/\D/g, '')" placeholder="0123456789" required>
+              <small v-if="regForm.phone && !phoneOk" class="field-hint bad">Mobile number must be 10 to 11 digits</small>
             </div>
             <div class="field">
               <label for="rprog">Programme</label>
@@ -131,10 +161,14 @@
             <div class="field">
               <label for="rpass">Password (min 8 characters)</label>
               <input id="rpass" type="password" v-model="regForm.password" required>
+              <small v-if="regForm.password && regForm.password.length < 8" class="field-hint bad">At least 8 characters</small>
             </div>
             <div class="field">
               <label for="rconf">Confirm Password</label>
               <input id="rconf" type="password" v-model="regForm.confirm" required>
+              <small v-if="regForm.confirm" class="field-hint" :class="regForm.password === regForm.confirm ? 'good' : 'bad'">
+                {{ regForm.password === regForm.confirm ? 'Passwords match' : 'Passwords do not match' }}
+              </small>
             </div>
           </div>
           <button class="btn" :disabled="busy">{{ busy ? 'Registering...' : 'Register' }}</button>
@@ -256,7 +290,7 @@
             </div>
             <div class="field">
               <label for="pphone">Mobile Number</label>
-              <input id="pphone" type="tel" v-model="profileForm.phone" required>
+              <input id="pphone" type="tel" inputmode="numeric" maxlength="11" v-model="profileForm.phone" @input="profileForm.phone = profileForm.phone.replace(/\D/g, '')" required>
             </div>
             <div class="field">
               <label for="pprog">Programme</label>
@@ -749,6 +783,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
