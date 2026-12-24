@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -146,7 +146,9 @@
         <div class="hero">
           <p class="hero-small">{{ roleLabel }}</p>
           <h2>Welcome, {{ user.full_name }}</h2>
-          <p>{{ user.role === 'coordinator' ? 'Approve placements that the academic supervisor has recommended.' : "Review your students' progress, logbooks and documents here." }}</p>
+          <p v-if="user.role === 'coordinator'">Approve placements that the academic supervisor has recommended.</p>
+          <p v-else-if="user.role === 'academic_supervisor'">Review your students' progress, logbooks and documents here.</p>
+          <p v-else>Welcome to the Industrial Training Portal. Your pages will be added in a future version.</p>
         </div>
 
         <template v-if="user.role === 'academic_supervisor'">
@@ -174,8 +176,50 @@
             </div>
           </div>
         </template>
-        <button type="button" class="btn" v-else-if="user.role === 'coordinator'" @click="go('placements')">View placements</button>
-        <p class="state" v-else>Your pages will be added here.</p>
+        <template v-else-if="user.role === 'coordinator'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Waiting for approval</span>
+              <span class="stat-value">{{ loadingAll ? '...' : waitingPlacements.length }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Approved placements</span>
+              <span class="stat-value">{{ loadingAll ? '...' : approvedCount }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Quick action</span>
+              <button type="button" class="btn btn-sm" @click="go('placements')">View all placements</button>
+            </div>
+          </div>
+
+          <h3 class="subhead">Waiting for your approval</h3>
+          <p v-if="loadingAll" class="state loading">Loading...</p>
+          <p v-else-if="waitingPlacements.length === 0" class="state">No placements are waiting for approval.</p>
+          <div class="mini-list" v-else>
+            <div class="mini-row" v-for="p in waitingPlacements.slice(0, 5)" :key="p.student_id">
+              <div>
+                <strong>{{ p.full_name }}</strong>
+                <p class="muted">{{ p.company_name }} - {{ p.position }}</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" @click="go('placements')">Review</button>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Your role</span>
+              <span class="stat-value stat-text">{{ roleLabel }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Status</span>
+              <span class="badge status st-draft">Coming soon</span>
+            </div>
+          </div>
+
+          <h3 class="subhead">What is next</h3>
+          <p class="state">No pages are available for this role yet. Student ratings and company feedback can be added in a future version.</p>
+        </template>
       </section>
 
       <!-- DASHBOARD (Module 8) -->
@@ -705,6 +749,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
