@@ -318,6 +318,7 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
       if (target === 'review_students') loadReviewStudents();
       if (target === 'staff_home' && user.value && user.value.role === 'academic_supervisor') loadReviewStudents();
+      if (target === 'staff_home' && user.value && user.value.role === 'coordinator') loadAllPlacements();
       menuOpen.value = false;
       if (target === 'review_detail') loadReviewDetail();
       if (target === 'review_detail') { resetComments(); loadComments(); }
@@ -789,6 +790,9 @@ function formatDocumentDate(value) {
     const allPlacements = ref([]);
     const loadingAll = ref(false);
 
+    const waitingPlacements = computed(() => allPlacements.value.filter(p => p.status === 'Recommended'));
+    const approvedCount = computed(() => allPlacements.value.filter(p => p.status === 'Approved').length);
+
     async function loadAllPlacements() {
       loadingAll.value = true;
       const res = await api('approval/placements');
@@ -837,7 +841,7 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames,
+      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, waitingPlacements, approvedCount, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames,
       allPlacements, loadingAll, setPlacementStatus
 
 

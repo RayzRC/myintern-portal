@@ -1025,3 +1025,4 @@ html, body { overflow-x: clip; }
   .stat-card .btn { width: 100%; }
   .card > .btn.btn-sm { width: 100%; }
 }
+.stat-value.stat-text { font-size: 1.15rem; line-height: 1.4; }
