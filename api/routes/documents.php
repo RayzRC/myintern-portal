@@ -108,14 +108,15 @@ if ($method === 'DELETE' && ctype_digit((string)$action)) {
         }
     }
 
-    $pdo->prepare("DELETE FROM documents WHERE id = ? AND user_id = ?")
-        ->execute([(int)$action, $userId]);
     if ($doc['doc_type'] === 'offer_letter') {
         $pdo->prepare("UPDATE placements SET offer_letter_id = NULL WHERE user_id = ?")
             ->execute([$userId]);
         $pdo->prepare("UPDATE placements SET status = 'Submitted' WHERE user_id = ? AND status = 'Recommended'")
             ->execute([$userId]);
     }
+    // Delete the row only after the placement no longer points to it (foreign key)
+    $pdo->prepare("DELETE FROM documents WHERE id = ? AND user_id = ?")
+        ->execute([(int)$action, $userId]);
     @unlink($uploadDir . $doc['stored_name']);
     apiResponse(true, "Document deleted");
 }
