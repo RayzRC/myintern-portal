@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 23, 2026 at 10:04 AM
+-- Generation Time: Dec 25, 2026 at 07:13 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -124,10 +124,12 @@ CREATE TABLE `documents` (
 --
 
 INSERT INTO `documents` (`id`, `user_id`, `doc_type`, `original_name`, `stored_name`, `status`, `uploaded_at`) VALUES
-(7, 3, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', 'ab1cf7a4775f20fb740bd83bbe91b3bb.pdf', 'Submitted', '2026-12-17 14:50:45'),
 (9, 3, 'transcript', 'Project_2026_INDIVIDUAL.pdf', '5a686bd2d97bd5806cbf71f0acefbfea.pdf', 'Submitted', '2026-12-21 15:22:57'),
 (10, 3, 'training_form', 'Project_2026_INDIVIDUAL.pdf', '7aa042f5f1d894f26eb169c462b90c55.pdf', 'Draft', '2026-12-21 15:23:31'),
-(11, 3, 'training_form', 'Project_2026_INDIVIDUAL.pdf', 'b2924ba225eec8b687764b5bddca64f3.pdf', 'Draft', '2026-12-22 02:53:16');
+(11, 3, 'training_form', 'Project_2026_INDIVIDUAL.pdf', 'b2924ba225eec8b687764b5bddca64f3.pdf', 'Draft', '2026-12-22 02:53:16'),
+(13, 3, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', 'cf0707db873d38c6755718fe284f9bff.pdf', 'Submitted', '2026-12-23 09:57:32'),
+(14, 11, 'transcript', 'Project_2026_INDIVIDUAL.pdf', 'b1e38ca5ed8d220b2c1c33bbadc85655.pdf', 'Submitted', '2026-12-24 02:46:07'),
+(16, 11, 'offer_letter', 'Project_2026_INDIVIDUAL.pdf', '566eb8d2edb454ba73780abc714ceb45.pdf', 'Submitted', '2026-12-24 02:46:59');
 
 -- --------------------------------------------------------
 
@@ -155,7 +157,8 @@ CREATE TABLE `logbooks` (
 
 INSERT INTO `logbooks` (`id`, `user_id`, `week_no`, `start_date`, `end_date`, `activities`, `learning_outcomes`, `challenges`, `status`, `submitted_at`) VALUES
 (1, 3, 13, '2027-03-22', '2027-07-22', 'Activities as a student', 'Many good output', 'Transportation and accomodation', 'Approved', '2026-12-22 10:52:11'),
-(2, 3, 4, '2026-12-07', '2026-12-11', 'I did a lot of things', 'I learnt a lot of things', '', 'Submitted', '2026-12-23 16:27:17');
+(2, 3, 4, '2026-12-07', '2026-12-11', 'I did a lot of things', 'I learnt a lot of things', '', 'Approved', '2026-12-23 16:27:17'),
+(3, 11, 3, '2026-12-24', '2026-12-31', 'Many things', 'Many things', 'All of them', 'Draft', NULL);
 
 -- --------------------------------------------------------
 
@@ -171,7 +174,7 @@ CREATE TABLE `placements` (
   `position` varchar(255) DEFAULT NULL,
   `start_date` date DEFAULT NULL,
   `end_date` date DEFAULT NULL,
-  `status` enum('Draft','Submitted','Approved','Rejected') DEFAULT 'Draft',
+  `status` enum('Draft','Submitted','Recommended','Not Recommended','Approved','Rejected') NOT NULL DEFAULT 'Draft',
   `offer_letter_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -181,7 +184,8 @@ CREATE TABLE `placements` (
 --
 
 INSERT INTO `placements` (`id`, `user_id`, `company_id`, `position`, `start_date`, `end_date`, `status`, `offer_letter_id`, `created_at`) VALUES
-(2, 3, 3, 'Web Development Intern', '2026-03-10', '2026-06-12', 'Submitted', 7, '2026-12-15 12:12:48');
+(2, 3, 3, 'Web Development Intern', '2026-03-10', '2026-06-12', 'Approved', 13, '2026-12-15 12:12:48'),
+(3, 11, 1, 'Web Development Intern', '2027-01-27', '2027-03-24', 'Rejected', 16, '2026-12-24 02:46:45');
 
 -- --------------------------------------------------------
 
@@ -231,7 +235,38 @@ INSERT INTO `student_courses` (`user_id`, `course_id`, `completed`) VALUES
 (3, 33, 1),
 (3, 34, 1),
 (3, 35, 1),
-(3, 36, 1);
+(3, 36, 1),
+(11, 6, 1),
+(11, 7, 1),
+(11, 8, 1),
+(11, 9, 1),
+(11, 10, 1),
+(11, 11, 1),
+(11, 12, 1),
+(11, 13, 1),
+(11, 14, 1),
+(11, 15, 1),
+(11, 16, 1),
+(11, 17, 1),
+(11, 18, 1),
+(11, 19, 1),
+(11, 20, 1),
+(11, 21, 1),
+(11, 22, 1),
+(11, 23, 1),
+(11, 24, 1),
+(11, 25, 1),
+(11, 26, 1),
+(11, 27, 1),
+(11, 28, 1),
+(11, 29, 1),
+(11, 30, 1),
+(11, 31, 1),
+(11, 32, 1),
+(11, 33, 1),
+(11, 34, 1),
+(11, 35, 1),
+(11, 36, 1);
 
 -- --------------------------------------------------------
 
@@ -252,7 +287,8 @@ CREATE TABLE `supervisor_assignments` (
 --
 
 INSERT INTO `supervisor_assignments` (`id`, `supervisor_id`, `student_id`, `assigned_at`) VALUES
-(1, 5, 3, '2026-12-22 08:15:07');
+(1, 5, 3, '2026-12-22 08:15:07'),
+(2, 5, 11, '2026-12-24 02:50:38');
 
 -- --------------------------------------------------------
 
@@ -307,7 +343,8 @@ INSERT INTO `users` (`id`, `matric_no`, `full_name`, `email`, `phone`, `programm
 (3, 'BI24110099', 'Demo12345', 'demo@example.com', '0123456789', 'Software Engineering (HC00)', 5, '$2y$10$suYBjQiqGif5Hv4rU6xATeUaMyv3WGmtgirN5/Uha.X8N.kSnUtLm', 'student', '2026-12-12 11:16:32', 110),
 (5, 'STAFF001', 'Demo Academic Supervisor', 'supervisor@example.com', '0123456780', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'academic_supervisor', '2026-12-21 03:27:04', NULL),
 (6, 'STAFF002', 'Demo Industrial Supervisor', 'industrial@example.com', '0123456781', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'industrial_supervisor', '2026-12-21 03:27:04', NULL),
-(7, 'STAFF003', 'Demo Coordinator', 'coordinator@example.com', '0123456782', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'coordinator', '2026-12-21 03:27:04', NULL);
+(7, 'STAFF003', 'Demo Coordinator', 'coordinator@example.com', '0123456782', NULL, NULL, '$2y$10$621Vtbg.93YtoHMo4D0JF.31e00zIyy6hE8.PMJtZ1qi0lzRCOUl2', 'coordinator', '2026-12-21 03:27:04', NULL),
+(11, 'BI24110088', 'Student12345', 'student@example.com', '0123456789', 'Software Engineering (HC00)', 4, '$2y$10$Nj5/jj7lGSpuA5rld1VbheQRPW6GMTuWZLnry3srUcTiZNZVcuaNa', 'student', '2026-12-24 02:44:57', 110);
 
 --
 -- Indexes for dumped tables
@@ -401,25 +438,25 @@ ALTER TABLE `courses`
 -- AUTO_INCREMENT for table `documents`
 --
 ALTER TABLE `documents`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT for table `logbooks`
 --
 ALTER TABLE `logbooks`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `placements`
 --
 ALTER TABLE `placements`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `supervisor_assignments`
 --
 ALTER TABLE `supervisor_assignments`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `supervisor_feedback`
@@ -431,7 +468,7 @@ ALTER TABLE `supervisor_feedback`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- Constraints for dumped tables
