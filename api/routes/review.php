@@ -133,7 +133,7 @@ if ($method === 'GET' && $action === 'students' && isset($segments[2])) {
     $offer = $doc->fetch() ?: null;
 
     $stmt = $pdo->prepare(
-        "SELECT p.position, p.start_date, p.end_date, p.status,
+        "SELECT p.id, p.position, p.start_date, p.end_date, p.status,
                 c.company_name, c.company_nature, c.training_area, c.location, c.core_business
          FROM placements p
          JOIN companies c ON c.id = p.company_id

@@ -71,6 +71,11 @@ if ($method === 'POST' && $action !== null && isset($types[$action])) {
         $pdo->prepare("UPDATE placements SET offer_letter_id = ? WHERE user_id = ?")
             ->execute([$newId, $userId]);
     }
+    if ($docType === 'offer_letter') {
+        // A new offer letter must be checked by the supervisor again
+        $pdo->prepare("UPDATE placements SET status = 'Submitted' WHERE user_id = ? AND status = 'Recommended'")
+            ->execute([$userId]);
+    }
     if (in_array($docType, ['transcript', 'offer_letter'], true)) {
         $old = $pdo->prepare(
             "SELECT id, stored_name FROM documents
@@ -103,12 +108,15 @@ if ($method === 'DELETE' && ctype_digit((string)$action)) {
         }
     }
 
-    $pdo->prepare("DELETE FROM documents WHERE id = ? AND user_id = ?")
-        ->execute([(int)$action, $userId]);
     if ($doc['doc_type'] === 'offer_letter') {
         $pdo->prepare("UPDATE placements SET offer_letter_id = NULL WHERE user_id = ?")
             ->execute([$userId]);
+        $pdo->prepare("UPDATE placements SET status = 'Submitted' WHERE user_id = ? AND status = 'Recommended'")
+            ->execute([$userId]);
     }
+    // Delete the row only after the placement no longer points to it (foreign key)
+    $pdo->prepare("DELETE FROM documents WHERE id = ? AND user_id = ?")
+        ->execute([(int)$action, $userId]);
     @unlink($uploadDir . $doc['stored_name']);
     apiResponse(true, "Document deleted");
 }
@@ -124,6 +132,10 @@ if ($method === 'GET' && ctype_digit((string)$action) && ($segments[2] ?? '') ==
                AND d.doc_type IN ('transcript', 'offer_letter')"
         );
         $stmt->execute([(int)$action, $userId]);
+    } elseif (($_SESSION['role'] ?? '') === 'coordinator') {
+        // The coordinator checks the offer letter before approving a placement
+        $stmt = $pdo->prepare("SELECT stored_name FROM documents WHERE id = ? AND doc_type = 'offer_letter'");
+        $stmt->execute([(int)$action]);
     } else {
         $stmt = $pdo->prepare("SELECT stored_name FROM documents WHERE id = ? AND user_id = ?");
         $stmt->execute([(int)$action, $userId]);

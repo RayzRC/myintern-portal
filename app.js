@@ -4,7 +4,7 @@
 // Semester 1 - 2026/2027
 // KK34703 Web Engineering
 
-const { createApp, ref, reactive, computed, onMounted } = Vue;
+const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
 
 // Module 8: Student Dashboard component. It reads GET api/dashboard (front controller route)
 const Module8Dashboard = {
@@ -25,6 +25,11 @@ const Module8Dashboard = {
     const feedback = computed(() => data.value?.feedback ?? []);
     const deadlines = computed(() => data.value?.deadlines ?? []);
     const pendingActions = computed(() => data.value?.pending_actions ?? []);
+    const logbookPct = computed(() => {
+      const m = data.value?.metrics;
+      if (!m || !m.logbook_total_weeks) return 0;
+      return Math.min(100, Math.round((m.logbook_submitted / m.logbook_total_weeks) * 100));
+    });
 
     const loadDashboard = async () => {
       loading.value = true;
@@ -48,7 +53,7 @@ const Module8Dashboard = {
 
     return {
       loading, error, student, metrics, placement, assignment,
-      documents, feedback, deadlines, pendingActions, loadDashboard, navigateTo,
+      documents, feedback, deadlines, pendingActions, logbookPct, loadDashboard, navigateTo,
     };
   },
   template: `
@@ -71,6 +76,15 @@ const Module8Dashboard = {
           <div class="m8-row"><strong>Readiness Progress</strong><span>{{ metrics.completion_pct }}%</span></div>
           <div class="m8-progress-track">
             <div class="m8-progress-fill" :style="{ width: metrics.completion_pct + '%' }"></div>
+          </div>
+        </div>
+        <div class="m8-progress-card">
+          <div class="m8-row">
+            <strong>Logbook Progress</strong>
+            <span>{{ metrics.logbook_submitted }}<template v-if="metrics.logbook_total_weeks"> / {{ metrics.logbook_total_weeks }}</template> weeks</span>
+          </div>
+          <div class="m8-progress-track">
+            <div class="m8-progress-fill" :style="{ width: logbookPct + '%' }"></div>
           </div>
         </div>
         <div class="m8-kpis">
@@ -97,8 +111,8 @@ const Module8Dashboard = {
           </article>
         </div>
         <div class="m8-grid">
-          <article class="m8-panel">
-            <h3>Pending Actions</h3>
+          <article class="m8-panel" :class="{ 'm8-alert': pendingActions.length }">
+            <h3>Pending Actions<span v-if="pendingActions.length" class="m8-count">{{ pendingActions.length }}</span></h3>
             <ul v-if="pendingActions.length" class="m8-list">
               <li v-for="item in pendingActions" :key="item.id" class="m8-row">
                 <span>{{ item.label }}</span>
@@ -116,7 +130,7 @@ const Module8Dashboard = {
             <p v-else class="m8-muted">No placement record found.</p>
             <ul v-if="deadlines.length" class="m8-list">
               <li v-for="dl in deadlines" :key="dl.id" class="m8-row">
-                <span>{{ dl.title }}</span><strong>{{ dl.due_date }}</strong>
+                <span>{{ dl.title }}</span><strong class="m8-date">{{ dl.due_date }}</strong>
               </li>
             </ul>
           </article>
@@ -194,12 +208,13 @@ createApp({
     // (Module 7: add your supervisor pages here)
     const staffNav = [
       { key: 'staff_home', icon: 'home', label: 'Home' },
-      { key: 'review_students', icon: 'students', label: 'My Students', role: 'academic_supervisor' }
+      { key: 'review_students', icon: 'students', label: 'My Students', role: 'academic_supervisor' },
+      { key: 'placements', icon: 'pin', label: 'Placements', role: 'coordinator' }
     ];
 
     // Pages that need login. Add the key of every new page to one of these lists.
     const studentViews = ['dashboard', 'profile', 'companies', 'eligibility', 'placement', 'documents', 'logbook', 'feedback'];
-    const staffViews = ['staff_home', 'review_students', 'review_detail'];
+    const staffViews = ['staff_home', 'review_students', 'review_detail', 'placements'];
 
     const roleNames = {
       student: 'Student',
@@ -317,10 +332,12 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       if (target === 'logbook') { resetLogForm(); loadLogbook(); }
       if (target === 'review_students') loadReviewStudents();
       if (target === 'staff_home' && user.value && user.value.role === 'academic_supervisor') loadReviewStudents();
+      if (target === 'staff_home' && user.value && user.value.role === 'coordinator') loadAllPlacements();
       menuOpen.value = false;
       if (target === 'review_detail') loadReviewDetail();
       if (target === 'review_detail') { resetComments(); loadComments(); }
       if (target === 'feedback') loadFeedback();
+      if (target === 'placements') loadAllPlacements();
     }
 
     // Module 8: the dashboard sends routes like '#eligibility', '#documents', '#placement'
@@ -348,10 +365,21 @@ function toggleYear(y) { openYears[y] = !openYears[y];
       checking.value = false;
     }
 
+    const phoneOk = computed(() => /^\d{10,11}$/.test(regForm.phone));
+    const resetForm = reactive({ matric_no: '', email: '', phone: '', password: '', confirm: '' });
+
+    // Show messages at the top, even when the form is scrolled down
+    watch(errors, (list) => { if (list.length) window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    watch(notice, (text) => { if (text) window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
     async function doRegister() {
       errors.value = [];
-      if (regForm.password !== regForm.confirm) {
-        errors.value = ['Passwords do not match'];
+      const problems = [];
+      if (!phoneOk.value) problems.push('Mobile number must be 10 to 11 digits');
+      if (regForm.password.length < 8) problems.push('Password must be at least 8 characters');
+      if (regForm.password !== regForm.confirm) problems.push('Passwords do not match');
+      if (problems.length) {
+        errors.value = problems;
         return;
       }
       busy.value = true;
@@ -362,6 +390,26 @@ function toggleYear(y) { openYears[y] = !openYears[y];
         Object.assign(regForm, { matric_no: '', full_name: '', email: '', phone: '', programme: '', semester: null, password: '', confirm: '' });
         go('login');
         notice.value = 'Registration successful. Please log in.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+    }
+
+    async function doReset() {
+      errors.value = [];
+      const problems = [];
+      if (!/^\d{10,11}$/.test(resetForm.phone)) problems.push('Mobile number must be 10 to 11 digits');
+      if (resetForm.password.length < 8) problems.push('Password must be at least 8 characters');
+      if (resetForm.password !== resetForm.confirm) problems.push('Passwords do not match');
+      if (problems.length) { errors.value = problems; return; }
+      busy.value = true;
+      const { confirm, ...payload } = resetForm;
+      const res = await api('auth/reset', { method: 'POST', body: payload });
+      busy.value = false;
+      if (res.success) {
+        Object.assign(resetForm, { matric_no: '', email: '', phone: '', password: '', confirm: '' });
+        go('login');
+        notice.value = 'Password changed. Please log in with your new password.';
       } else {
         errors.value = errorsFrom(res);
       }
@@ -620,7 +668,7 @@ function formatDocumentDate(value) {
     const editingId = ref(null);
     const logForm = reactive({ week_no: '', start_date: '', end_date: '', activities: '', learning_outcomes: '', challenges: '' });
     // One colour map for every status badge (documents, logbook, placement, supervisor pages)
-    const logBadge = { Draft: 'st-draft', Submitted: 'st-submitted', Reviewed: 'st-reviewed', Approved: 'st-approved', Rejected: 'st-rejected' };
+    const logBadge = { Draft: 'st-draft', Submitted: 'st-submitted', Reviewed: 'st-reviewed', Approved: 'st-approved', Rejected: 'st-rejected', Recommended: 'st-reviewed', 'Not Recommended': 'st-rejected' };
 
     // Line icons for the top menu (stroke uses currentColor so it follows the text colour)
     const navIconPaths = {
@@ -783,6 +831,38 @@ function formatDocumentDate(value) {
     }
     // End of Module 7
 
+    // Placement approval (academic supervisor and coordinator)
+    const allPlacements = ref([]);
+    const loadingAll = ref(false);
+
+    const waitingPlacements = computed(() => allPlacements.value.filter(p => p.status === 'Recommended'));
+    const approvedCount = computed(() => allPlacements.value.filter(p => p.status === 'Approved').length);
+
+    async function loadAllPlacements() {
+      loadingAll.value = true;
+      const res = await api('approval/placements');
+      loadingAll.value = false;
+      if (res.status === 401) { user.value = null; go('login'); return; }
+      if (res.success) allPlacements.value = res.data;
+      else errors.value = [res.message];
+    }
+
+    async function setPlacementStatus(placement, status) {
+      if (!confirm('Mark this placement as ' + status + '?')) return;
+      errors.value = [];
+      notice.value = '';
+      busy.value = true;
+      const res = await api('approval/placements/' + placement.id + '/status', { method: 'PUT', body: { status } });
+      busy.value = false;
+      if (res.success) {
+        placement.status = status;
+        notice.value = 'Placement marked as ' + status + '.';
+      } else {
+        errors.value = errorsFrom(res);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     onMounted(checkSession);
 
     // Back to top button: show it after scrolling down a bit
@@ -796,9 +876,9 @@ function formatDocumentDate(value) {
 
     return {
       view, user, checking, busy, errors, notice, programmes,
-      loginForm, regForm, profileForm,
+      loginForm, regForm, resetForm, phoneOk, profileForm,
       companies, search, loadingCompanies, companiesError,
-      go, handleNav, doRegister, doLogin, saveProfile, loadCompanies, logout,
+      go, handleNav, doRegister, doReset, doLogin, saveProfile, loadCompanies, logout,
       elig, loadingElig, file, onFile, saveCourses, uploadTranscript,
       plc, loadingPlc, plcForm, companyOptions, offerFile, onOfferFile, uploadOffer, savePlacement,
       // Module 5: Document Management view bindings
@@ -806,7 +886,8 @@ function formatDocumentDate(value) {
       documentTypes, filteredDocuments, onDocumentFile, loadDocuments, uploadDocument,
       deleteDocument, documentTypeLabel, formatDocumentDate,
       menuItems, isStaff, roleLabel, isDark, toggleTheme, eligPct, tickAll, openYears, years, toggleYear,
-      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames
+      logs, loadingLog, editingId, logForm, logBadge, navIcon, showTop, backToTop, menuOpen, waitingPlacements, approvedCount, resetLogForm, editLog, saveLog, submitLog, reviewStudents, loadingReview, reviewDetail, loadingDetail, openStudent, reviewComments, commentForm, addComment, setLogStatus, myFeedback, loadingFeedback, categoryNames,
+      allPlacements, loadingAll, setPlacementStatus
 
 
       

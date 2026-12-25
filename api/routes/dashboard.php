@@ -148,10 +148,44 @@ if (!$hasOfferLetter) {
 if (!$placement) {
     $pendingActions[] = ['id' => 'placement', 'label' => 'Submit internship placement application', 'route' => '#placement'];
 } elseif ($placement['status'] !== 'Approved') {
+    $nextStep = [
+        'Submitted'       => 'Placement is waiting for the academic supervisor',
+        'Recommended'     => 'Placement is waiting for coordinator approval',
+        'Not Recommended' => 'Company was not recommended — update your placement',
+        'Rejected'        => 'Placement was rejected — update and submit it again',
+    ];
     $pendingActions[] = [
         'id'    => 'placement-approval',
-        'label' => 'Placement is ' . $placement['status'] . ' — awaiting approval',
+        'label' => $nextStep[$placement['status']] ?? 'Placement is ' . $placement['status'],
         'route' => '#placement',
+    ];
+}
+
+// 6. Logbook progress (weeks submitted out of the weeks in the training period)
+$logEntries = 0; $logSubmitted = 0; $logDrafts = 0;
+if (tableExists($pdo, 'logbooks')) {
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) AS entries,
+                COALESCE(SUM(status <> 'Draft'), 0) AS submitted,
+                COALESCE(SUM(status = 'Draft'), 0)  AS drafts
+         FROM logbooks WHERE user_id = ?"
+    );
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    $logEntries   = (int) $row['entries'];
+    $logSubmitted = (int) $row['submitted'];
+    $logDrafts    = (int) $row['drafts'];
+}
+$logTotalWeeks = 0;
+if ($placement && !empty($placement['start_date']) && !empty($placement['end_date'])) {
+    $days = (strtotime($placement['end_date']) - strtotime($placement['start_date'])) / 86400 + 1;
+    $logTotalWeeks = max(1, (int) ceil($days / 7));
+}
+if ($logDrafts > 0) {
+    $pendingActions[] = [
+        'id'    => 'logbook-drafts',
+        'label' => "You have {$logDrafts} logbook " . ($logDrafts === 1 ? 'entry' : 'entries') . ' still in Draft — submit for review',
+        'route' => '#logbook',
     ];
 }
 
@@ -182,6 +216,8 @@ apiResponse(true, "Dashboard retrieved", [
         'has_offer_letter'    => $hasOfferLetter,
         'placement_status'    => $placement['status'] ?? 'Not Submitted',
         'feedback_count'      => count($feedback),
+        'logbook_submitted'   => $logSubmitted,
+        'logbook_total_weeks' => $logTotalWeeks,
         'completion_pct'      => (int) round(($checks / 4) * 100),
     ],
 ]);

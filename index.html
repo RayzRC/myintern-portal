@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MyIntern | Industrial Training Portal</title>
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=18">
   <script src="vendor/vue.global.prod.js"></script>
 </head>
 <body>
@@ -85,6 +85,35 @@
           <input id="lpass" type="password" v-model="loginForm.password" required>
           <button class="btn" :disabled="busy">{{ busy ? 'Logging in...' : 'Login' }}</button>
         </form>
+        <p class="auth-links"><button type="button" class="link-btn" @click="go('forgot')">Forgot password?</button></p>
+      </section>
+
+      <!-- FORGOT PASSWORD -->
+      <section v-else-if="view==='forgot'" class="panel auth-panel">
+        <div class="section-header">
+          <div>
+            <h2>Reset password</h2>
+            <p class="section-description">Enter the details saved in your account, then choose a new password.</p>
+          </div>
+        </div>
+        <form @submit.prevent="doReset">
+          <label for="fmatric">Matric No. or Staff ID</label>
+          <input id="fmatric" v-model="resetForm.matric_no" placeholder="BI23110001" required>
+          <label for="femail">Email</label>
+          <input id="femail" type="email" v-model="resetForm.email" required>
+          <label for="fphone">Mobile Number</label>
+          <input id="fphone" type="tel" inputmode="numeric" maxlength="11" v-model="resetForm.phone" @input="resetForm.phone = resetForm.phone.replace(/\D/g, '')" required>
+          <label for="fpass">New Password (min 8 characters)</label>
+          <input id="fpass" type="password" v-model="resetForm.password" required>
+          <small v-if="resetForm.password && resetForm.password.length < 8" class="field-hint bad">At least 8 characters</small>
+          <label for="fconf">Confirm New Password</label>
+          <input id="fconf" type="password" v-model="resetForm.confirm" required>
+          <small v-if="resetForm.confirm" class="field-hint" :class="resetForm.password === resetForm.confirm ? 'good' : 'bad'">
+            {{ resetForm.password === resetForm.confirm ? 'Passwords match' : 'Passwords do not match' }}
+          </small>
+          <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : 'Change password' }}</button>
+        </form>
+        <p class="auth-links"><button type="button" class="link-btn" @click="go('login')">Back to login</button></p>
       </section>
 
       <!-- REGISTER -->
@@ -115,7 +144,8 @@
             </div>
             <div class="field">
               <label for="rphone">Mobile Number</label>
-              <input id="rphone" type="tel" v-model="regForm.phone" placeholder="0123456789" required>
+              <input id="rphone" type="tel" inputmode="numeric" maxlength="11" v-model="regForm.phone" @input="regForm.phone = regForm.phone.replace(/\D/g, '')" placeholder="0123456789" required>
+              <small v-if="regForm.phone && !phoneOk" class="field-hint bad">Mobile number must be 10 to 11 digits</small>
             </div>
             <div class="field">
               <label for="rprog">Programme</label>
@@ -131,10 +161,14 @@
             <div class="field">
               <label for="rpass">Password (min 8 characters)</label>
               <input id="rpass" type="password" v-model="regForm.password" required>
+              <small v-if="regForm.password && regForm.password.length < 8" class="field-hint bad">At least 8 characters</small>
             </div>
             <div class="field">
               <label for="rconf">Confirm Password</label>
               <input id="rconf" type="password" v-model="regForm.confirm" required>
+              <small v-if="regForm.confirm" class="field-hint" :class="regForm.password === regForm.confirm ? 'good' : 'bad'">
+                {{ regForm.password === regForm.confirm ? 'Passwords match' : 'Passwords do not match' }}
+              </small>
             </div>
           </div>
           <button class="btn" :disabled="busy">{{ busy ? 'Registering...' : 'Register' }}</button>
@@ -146,7 +180,9 @@
         <div class="hero">
           <p class="hero-small">{{ roleLabel }}</p>
           <h2>Welcome, {{ user.full_name }}</h2>
-          <p>Review your students' progress, logbooks and documents here.</p>
+          <p v-if="user.role === 'coordinator'">Approve placements that the academic supervisor has recommended.</p>
+          <p v-else-if="user.role === 'academic_supervisor'">Review your students' progress, logbooks and documents here.</p>
+          <p v-else>Welcome to the Industrial Training Portal. Your pages will be added in a future version.</p>
         </div>
 
         <template v-if="user.role === 'academic_supervisor'">
@@ -174,7 +210,50 @@
             </div>
           </div>
         </template>
-        <p class="state" v-else>Your pages will be added here.</p>
+        <template v-else-if="user.role === 'coordinator'">
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Waiting for approval</span>
+              <span class="stat-value">{{ loadingAll ? '...' : waitingPlacements.length }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Approved placements</span>
+              <span class="stat-value">{{ loadingAll ? '...' : approvedCount }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Quick action</span>
+              <button type="button" class="btn btn-sm" @click="go('placements')">View all placements</button>
+            </div>
+          </div>
+
+          <h3 class="subhead">Waiting for your approval</h3>
+          <p v-if="loadingAll" class="state loading">Loading...</p>
+          <p v-else-if="waitingPlacements.length === 0" class="state">No placements are waiting for approval.</p>
+          <div class="mini-list" v-else>
+            <div class="mini-row" v-for="p in waitingPlacements.slice(0, 5)" :key="p.student_id">
+              <div>
+                <strong>{{ p.full_name }}</strong>
+                <p class="muted">{{ p.company_name }} - {{ p.position }}</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" @click="go('placements')">Review</button>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <span class="stat-label">Your role</span>
+              <span class="stat-value stat-text">{{ roleLabel }}</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Status</span>
+              <span class="badge status st-draft">Coming soon</span>
+            </div>
+          </div>
+
+          <h3 class="subhead">What is next</h3>
+          <p class="state">No pages are available for this role yet. Student ratings and company feedback can be added in a future version.</p>
+        </template>
       </section>
 
       <!-- DASHBOARD (Module 8) -->
@@ -211,7 +290,7 @@
             </div>
             <div class="field">
               <label for="pphone">Mobile Number</label>
-              <input id="pphone" type="tel" v-model="profileForm.phone" required>
+              <input id="pphone" type="tel" inputmode="numeric" maxlength="11" v-model="profileForm.phone" @input="profileForm.phone = profileForm.phone.replace(/\D/g, '')" required>
             </div>
             <div class="field">
               <label for="pprog">Programme</label>
@@ -596,6 +675,10 @@
               <p>Location: {{ reviewDetail.placement.location }}</p>
               <p>Position: {{ reviewDetail.placement.position }}</p>
               <p>Period: {{ reviewDetail.placement.start_date }} to {{ reviewDetail.placement.end_date }}</p>
+              <div class="action-row" v-if="reviewDetail.placement.status === 'Submitted'">
+                <button type="button" class="btn btn-sm" :disabled="busy" @click="setPlacementStatus(reviewDetail.placement, 'Recommended')">Recommend company</button>
+                <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="setPlacementStatus(reviewDetail.placement, 'Not Recommended')">Not recommend</button>
+              </div>
             </template>
             <p v-else class="muted">No placement submitted yet.</p>
             <p>Offer letter:
@@ -651,6 +734,31 @@
         </template>
       </section>
 
+      <!-- COORDINATOR: PLACEMENTS -->
+      <section v-else-if="view==='placements' && user" class="panel">
+        <h2>Student Placements</h2>
+        <p v-if="loadingAll" class="state loading">Loading...</p>
+        <p v-else-if="allPlacements.length === 0" class="state">No students found.</p>
+        <article class="card" v-else v-for="p in allPlacements" :key="p.student_id">
+          <div class="card-top">
+            <h3>{{ p.full_name }}</h3>
+            <span class="badge status" :class="logBadge[p.status] || 'st-draft'">{{ p.status || 'Not submitted' }}</span>
+          </div>
+          <p class="muted">{{ p.matric_no }} - {{ p.programme }}</p>
+          <template v-if="p.id">
+            <p><strong>{{ p.company_name }}</strong> - {{ p.position }}</p>
+            <p>Period: {{ p.start_date }} to {{ p.end_date }}</p>
+            <p v-if="p.offer_letter_id"><a :href="'api/documents/' + p.offer_letter_id + '/download'" target="_blank">View offer letter</a></p>
+            <p v-else class="muted">Offer letter missing</p>
+            <p class="muted" v-if="p.status === 'Submitted'">Waiting for the academic supervisor</p>
+            <div class="action-row" v-if="p.status === 'Recommended'">
+              <button type="button" class="btn btn-sm" :disabled="busy" @click="setPlacementStatus(p, 'Approved')">Approve placement</button>
+              <button type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="setPlacementStatus(p, 'Rejected')">Reject</button>
+            </div>
+          </template>
+        </article>
+      </section>
+
       <!-- MODULE 7: STUDENT FEEDBACK -->
       <section v-else-if="view==='feedback' && user" class="panel">
         <h2>Supervisor Feedback</h2>
@@ -675,6 +783,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
