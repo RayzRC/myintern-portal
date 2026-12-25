@@ -81,7 +81,7 @@ const Module8Dashboard = {
         <div class="m8-progress-card">
           <div class="m8-row">
             <strong>Logbook Progress</strong>
-            <span>{{ metrics.logbook_submitted }}<template v-if="metrics.logbook_total_weeks"> / {{ metrics.logbook_total_weeks }}</template> weeks submitted</span>
+            <span>{{ metrics.logbook_submitted }}<template v-if="metrics.logbook_total_weeks"> / {{ metrics.logbook_total_weeks }}</template> weeks</span>
           </div>
           <div class="m8-progress-track">
             <div class="m8-progress-fill" :style="{ width: logbookPct + '%' }"></div>

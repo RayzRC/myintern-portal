@@ -1041,3 +1041,10 @@ html, body { overflow-x: clip; }
 .link-btn:hover { text-decoration: underline; }
 .auth-links { margin-top: 1rem; text-align: left; font-size: .9rem; }
 .auth-panel form > .btn { display: block; width: 100%; }
+
+/* Progress cards: label on the left, value always on the right (also on mobile) */
+.m8-progress-card .m8-row > strong { white-space: nowrap; }
+.m8-progress-card .m8-row > span { margin-left: auto; text-align: right; }
+@media (max-width: 480px) {
+  .m8-progress-card .m8-row > span { white-space: nowrap; }
+}
