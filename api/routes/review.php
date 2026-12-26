@@ -1,7 +1,14 @@
 <?php
+/*
+ * Module 7: Supervisor Review & Feedback
+ * Dibuat oleh: Grace Ho Li Jing (BI24110357)
+ *
+ * Academic supervisor tengok student yang assigned, semak logbook dan bagi komen.
+ * Student pula boleh baca komen tu (my-feedback).
+ */
 if (!isset($resource)) { http_response_code(403); exit; }
-if ($resource !== 'review') return;          // must come before requireRole
-/* GET /review/my-feedback: a student reads the comments about them */
+if ($resource !== 'review') return;          // mesti letak sebelum requireRole
+/* GET /review/my-feedback: student baca komen supervisor tentang dia */
 if ($method === 'GET' && $action === 'my-feedback') {
     $studentId = requireRole('student');
     $stmt = $pdo->prepare(
@@ -16,9 +23,10 @@ if ($method === 'GET' && $action === 'my-feedback') {
     apiResponse(true, "Feedback retrieved", $stmt->fetchAll());
 }
 
+// Bahagian bawah ni untuk academic supervisor ja (student dah return di atas)
 $supervisorId = requireRole('academic_supervisor');
 
-// Returns the student, but only if they are assigned to this supervisor
+// Ambil data student, tapi cuma kalau student tu memang assigned kepada supervisor ni. Kalau tak, 404
 function assignedStudent(PDO $pdo, int $supervisorId, int $studentId): array {
     $stmt = $pdo->prepare(
         "SELECT u.id, u.matric_no, u.full_name, u.email, u.phone, u.programme,
@@ -33,9 +41,10 @@ function assignedStudent(PDO $pdo, int $supervisorId, int $studentId): array {
     return $student;
 }
 
-/* GET and POST /review/students/{id}/comments */
+/* GET dan POST /review/students/{id}/comments: tengok dan tambah komen untuk student */
 if ($action === 'students' && ($segments[3] ?? '') === 'comments') {
     $studentId = (int)$segments[2];
+    // Check dulu student ni memang di bawah supervisor ni
     assignedStudent($pdo, $supervisorId, $studentId);
 
     if ($method === 'GET') {
@@ -51,6 +60,7 @@ if ($action === 'students' && ($segments[3] ?? '') === 'comments') {
     }
 
     if ($method === 'POST') {
+        // Komen mesti ada kategori. Kalau kategori "logbook", kena pilih minggu logbook sekali
         $category  = $input['category'] ?? '';
         $comment   = trim($input['comment'] ?? '');
         $logbookId = null;
@@ -61,6 +71,7 @@ if ($action === 'students' && ($segments[3] ?? '') === 'comments') {
         if ($comment === '' || mb_strlen($comment) > 2000) {
             apiResponse(false, "Comment must be 1 to 2000 characters", null, 400);
         }
+        // Cuma logbook yang dah submit boleh dikomen (Draft tu private)
         if ($category === 'logbook') {
             $logbookId = (int)($input['logbook_id'] ?? 0);
             $stmt = $pdo->prepare(
@@ -79,7 +90,7 @@ if ($action === 'students' && ($segments[3] ?? '') === 'comments') {
     }
 }
 
-/* PUT /review/logbooks/{id}/status */
+/* PUT /review/logbooks/{id}/status: tukar status logbook jadi Reviewed atau Approved */
 if ($method === 'PUT' && $action === 'logbooks' && ($segments[3] ?? '') === 'status') {
     $logbookId = (int)$segments[2];
     $status    = $input['status'] ?? '';
@@ -96,7 +107,7 @@ if ($method === 'PUT' && $action === 'logbooks' && ($segments[3] ?? '') === 'sta
     $current = $stmt->fetchColumn();
     if ($current === false) apiResponse(false, "Entry not found", null, 404);
 
-    // Submitted -> Reviewed -> Approved (or straight to Approved)
+    // Aliran status: Submitted -> Reviewed -> Approved (boleh terus ke Approved)
     $allowed = $status === 'Reviewed' ? ['Submitted'] : ['Submitted', 'Reviewed'];
     if (!in_array($current, $allowed, true)) {
         apiResponse(false, "This entry cannot be changed to " . $status, null, 409);
@@ -106,11 +117,12 @@ if ($method === 'PUT' && $action === 'logbooks' && ($segments[3] ?? '') === 'sta
     apiResponse(true, "Entry updated");
 }
 
-/* GET /review/students/{id}: eligibility, placement, company and logbook */
+/* GET /review/students/{id}: semua maklumat student (eligibility, placement, syarikat dan logbook) untuk supervisor semak */
 if ($method === 'GET' && $action === 'students' && isset($segments[2])) {
     $studentId = (int)$segments[2];
     $student   = assignedStudent($pdo, $supervisorId, $studentId);
 
+    // Cari course yang student belum siap
     $total = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 
     $stmt = $pdo->prepare(
@@ -142,7 +154,7 @@ if ($method === 'GET' && $action === 'students' && isset($segments[2])) {
     $stmt->execute([$studentId]);
     $placement = $stmt->fetch() ?: null;
 
-    // Drafts are private to the student
+    // Draft tak ditunjuk kepada supervisor, sebab masih private
     $stmt = $pdo->prepare(
         "SELECT id, week_no, start_date, end_date, activities, learning_outcomes, challenges, status
          FROM logbooks
@@ -165,7 +177,7 @@ if ($method === 'GET' && $action === 'students' && isset($segments[2])) {
     ]);
 }
 
-/* GET /review/students: only the students assigned to me */
+/* GET /review/students: senarai student yang assigned kepada supervisor ni ja */
 if ($method === 'GET' && $action === 'students') {
     $stmt = $pdo->prepare(
         "SELECT u.id, u.matric_no, u.full_name, u.programme, u.semester

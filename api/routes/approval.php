@@ -1,14 +1,16 @@
 <?php
-// Two-step placement approval, based on forms BLI-1 and BLI-2:
-// Submitted -> Recommended / Not Recommended (academic supervisor, assigned students only)
-// Recommended -> Approved / Rejected (coordinator)
+// Placement approval: dua langkah, ikut borang BLI-1 dan BLI-2.
+// Fail ni tambahan untuk Module 4 (Placement) dan Module 7 (Review).
+// Langkah 1: Submitted -> Recommended / Not Recommended (academic supervisor, student yang assigned ja)
+// Langkah 2: Recommended -> Approved / Rejected (coordinator)
 if (!isset($resource)) { http_response_code(403); exit; }
-if ($resource !== 'approval') return;          // must come before requireRole
+if ($resource !== 'approval') return;          // mesti letak sebelum requireRole
 
+// Dua role ni boleh guna fail ni, tapi setiap satu ada langkah masing-masing
 $staffId = requireRole('academic_supervisor', 'coordinator');
 $isCoordinator = $_SESSION['role'] === 'coordinator';
 
-/* GET /approval/placements: every student, with their placement if any */
+/* GET /approval/placements: senarai semua student dan placement dorang (coordinator ja) */
 if ($method === 'GET' && $action === 'placements') {
     requireRole('coordinator');
     $stmt = $pdo->query(
@@ -24,17 +26,18 @@ if ($method === 'GET' && $action === 'placements') {
     apiResponse(true, "Placements retrieved", $stmt->fetchAll());
 }
 
-/* PUT /approval/placements/{id}/status */
+/* PUT /approval/placements/{id}/status: tukar status placement */
 if ($method === 'PUT' && $action === 'placements' && ($segments[3] ?? '') === 'status') {
     $placementId = (int)$segments[2];
     $status      = $input['status'] ?? '';
-    // Each role has its own step
+    // Setiap role ada langkah sendiri: coordinator mula dari Recommended, supervisor mula dari Submitted
     $from    = $isCoordinator ? 'Recommended' : 'Submitted';
     $allowed = $isCoordinator ? ['Approved', 'Rejected'] : ['Recommended', 'Not Recommended'];
     if (!in_array($status, $allowed, true)) {
         apiResponse(false, "Invalid status", null, 400);
     }
 
+    // Supervisor cuma boleh urus placement student yang assigned kepada dia
     $sql    = "SELECT p.status, p.offer_letter_id FROM placements p WHERE p.id = ?";
     $params = [$placementId];
     if (!$isCoordinator) {
@@ -49,10 +52,12 @@ if ($method === 'PUT' && $action === 'placements' && ($segments[3] ?? '') === 's
     if ($placement['status'] !== $from) {
         apiResponse(false, "This step needs a placement with the status " . $from, null, 409);
     }
+    // Nak recommend atau approve, offer letter mesti ada
     if (in_array($status, ['Recommended', 'Approved'], true) && !$placement['offer_letter_id']) {
         apiResponse(false, "The offer letter is missing", null, 409);
     }
 
+    // "AND status = ?" pastikan status tak berubah antara masa check dan masa update
     $pdo->prepare("UPDATE placements SET status = ? WHERE id = ? AND status = ?")
         ->execute([$status, $placementId, $from]);
     apiResponse(true, "Placement marked as " . $status);
