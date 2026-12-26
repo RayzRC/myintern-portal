@@ -1,13 +1,20 @@
 <?php
 if (!isset($resource)) { http_response_code(403); exit; }
-if ($resource !== 'dashboard') return;          // must come before requireRole
+if ($resource !== 'dashboard') return;          // mesti letak sebelum requireRole
 
-// Module 8: student dashboard. GET /api/dashboard
+/*
+ * Module 8: Student Dashboard & Progress Monitoring
+ * Dibuat oleh: Nur Aaina Ruhana Binti Razame (BI24110328)
+ *
+ * Kumpul semua maklumat student (eligibility, placement, dokumen, logbook dan komen)
+ * dalam satu response untuk dashboard. GET /api/dashboard
+ */
 if ($method !== 'GET') {
     apiResponse(false, "Method not allowed", null, 405);
 }
-$userId = requireRole('student');   // the user id always comes from the session
+$userId = requireRole('student');   // id user sentiasa dari session, bukan dari frontend
 
+// Semak table wujud ke tak, supaya dashboard tak crash kalau module lain belum install
 function tableExists(PDO $pdo, string $table): bool {
     $stmt = $pdo->prepare(
         'SELECT COUNT(*) FROM information_schema.tables
@@ -17,6 +24,7 @@ function tableExists(PDO $pdo, string $table): bool {
     return (int) $stmt->fetchColumn() > 0;
 }
 
+// Sama macam atas, tapi untuk column
 function columnExists(PDO $pdo, string $table, string $column): bool {
     $stmt = $pdo->prepare(
         'SELECT COUNT(*) FROM information_schema.columns
@@ -26,7 +34,7 @@ function columnExists(PDO $pdo, string $table, string $column): bool {
     return (int) $stmt->fetchColumn() > 0;
 }
 
-// 1. Student profile & optional course completion
+// 1. Maklumat student dan berapa course yang dah siap
 $hasCreditCol = columnExists($pdo, 'users', 'credit_hours_passed');
 $creditSelect = $hasCreditCol ? 'u.credit_hours_passed' : '0 AS credit_hours_passed';
 
@@ -58,7 +66,7 @@ $totalCourses = tableExists($pdo, 'courses')
     ? (int) $pdo->query('SELECT COUNT(*) FROM courses')->fetchColumn()
     : 0;
 
-// 2. Placement & company
+// 2. Placement dan syarikat
 $placement = null;
 if (tableExists($pdo, 'placements') && tableExists($pdo, 'companies')) {
     $stmt = $pdo->prepare(
@@ -73,7 +81,7 @@ if (tableExists($pdo, 'placements') && tableExists($pdo, 'companies')) {
     $placement = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
-// 3. Uploaded documents
+// 3. Dokumen yang dah diupload
 $documents = [];
 if (tableExists($pdo, 'documents')) {
     $hasDocStatus = columnExists($pdo, 'documents', 'status');
@@ -95,7 +103,7 @@ $docTypes       = array_column($documents, 'doc_type');
 $hasTranscript  = in_array('transcript', $docTypes, true);
 $hasOfferLetter = in_array('offer_letter', $docTypes, true);
 
-// 4. Supervisor assignment & feedback (from module7.sql)
+// 4. Supervisor yang assigned dan komen dari supervisor (dari module7.sql)
 $assignment = null;
 $feedback   = [];
 if (tableExists($pdo, 'supervisor_assignments') && tableExists($pdo, 'supervisor_feedback')) {
@@ -125,16 +133,18 @@ if (tableExists($pdo, 'supervisor_assignments') && tableExists($pdo, 'supervisor
     $feedback = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// 5. Eligibility & progress checks (derived strictly from DB rows)
+// 5. Semak eligibility dan kira progress (semua dari data dalam database)
 $creditHours = (int) ($student['credit_hours_passed'] ?? 0);
 $eligible    = isEligible($pdo, $userId);   // same rule as the Eligibility module
 
+// Readiness progress: 4 benda (layak, transcript, offer letter, placement approved), setiap satu 25%
 $checks = 0;
 if ($eligible) $checks++;
 if ($hasTranscript) $checks++;
 if ($hasOfferLetter) $checks++;
 if ($placement !== null && $placement['status'] === 'Approved') $checks++;
 
+// Senarai benda yang student masih kena buat (keluar dalam kotak Pending Actions)
 $pendingActions = [];
 if (!$eligible) {
     $pendingActions[] = ['id' => 'credits', 'label' => 'Complete required credit hours for eligibility', 'route' => '#eligibility'];
@@ -161,7 +171,7 @@ if (!$placement) {
     ];
 }
 
-// 6. Logbook progress (weeks submitted out of the weeks in the training period)
+// 6. Progress logbook (berapa minggu dah submit daripada jumlah minggu latihan)
 $logEntries = 0; $logSubmitted = 0; $logDrafts = 0;
 if (tableExists($pdo, 'logbooks')) {
     $stmt = $pdo->prepare(
@@ -189,6 +199,7 @@ if ($logDrafts > 0) {
     ];
 }
 
+// Deadline: setakat ni tarikh tamat placement ja
 $deadlines = [];
 if ($placement && !empty($placement['end_date'])) {
     $deadlines[] = [
@@ -198,6 +209,7 @@ if ($placement && !empty($placement['end_date'])) {
     ];
 }
 
+// Hantar semua data ke frontend
 apiResponse(true, "Dashboard retrieved", [
     'student'         => $student,
     'assignment'      => $assignment,

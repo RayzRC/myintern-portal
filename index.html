@@ -10,7 +10,7 @@
 <body>
 <div id="app">
 
-  <!-- Header -->
+  <!-- Header: logo, butang menu (phone), dark mode, nama user dan logout -->
   <header class="app-header">
     <div class="header-container">
       <button type="button" class="menu-toggle" v-if="user" @click="menuOpen = !menuOpen" :aria-expanded="menuOpen" aria-label="Open menu">
@@ -55,7 +55,7 @@
 
   <div class="nav-backdrop" v-if="menuOpen && user" @click="menuOpen = false"></div>
 
-  <!-- Main -->
+  <!-- Bahagian utama: mesej, dan satu section untuk setiap page. Page yang tunjuk ikut variable "view" dalam app.js -->
   <main class="app-main">
     <div class="app-container">
 
@@ -66,7 +66,7 @@
 
       <p v-if="checking" class="state loading">Loading...</p>
 
-      <!-- LOGIN -->
+      <!-- LOGIN: log masuk guna email atau matric no (Modul 1, Rayzell) -->
       <section v-else-if="view==='login'" class="panel auth-panel">
         <div class="auth-tabs" role="tablist">
           <button type="button" role="tab" :class="{active: view==='login'}" @click="go('login')">Login</button>
@@ -88,7 +88,7 @@
         <p class="auth-links"><button type="button" class="link-btn" @click="go('forgot')">Forgot password?</button></p>
       </section>
 
-      <!-- FORGOT PASSWORD -->
+      <!-- FORGOT PASSWORD: reset password tanpa email, cuma isi matric no./staff ID, email dan nombor telefon (Modul 1, Rayzell) -->
       <section v-else-if="view==='forgot'" class="panel auth-panel">
         <div class="section-header">
           <div>
@@ -116,7 +116,7 @@
         <p class="auth-links"><button type="button" class="link-btn" @click="go('login')">Back to login</button></p>
       </section>
 
-      <!-- REGISTER -->
+      <!-- REGISTER: daftar akaun student baru (Modul 1, Rayzell) -->
       <section v-else-if="view==='register'" class="panel auth-panel">
         <div class="auth-tabs" role="tablist">
           <button type="button" role="tab" :class="{active: view==='login'}" @click="go('login')">Login</button>
@@ -175,7 +175,7 @@
         </form>
       </section>
 
-      <!-- STAFF HOME (academic supervisor, industrial supervisor, coordinator) -->
+      <!-- HOME STAFF: page pertama untuk academic supervisor, industrial supervisor dan coordinator -->
       <section v-else-if="view==='staff_home' && user" class="panel">
         <div class="hero">
           <p class="hero-small">{{ roleLabel }}</p>
@@ -256,7 +256,7 @@
         </template>
       </section>
 
-      <!-- DASHBOARD (Module 8) -->
+      <!-- DASHBOARD student: guna component Module8Dashboard dari app.js (Modul 8, Nur Aaina Ruhana) -->
       <section v-else-if="view==='dashboard' && user" class="panel">
         <div class="hero">
           <p class="hero-small">Industrial Training Portal</p>
@@ -266,7 +266,7 @@
         <module8-dashboard @navigate="handleNav"></module8-dashboard>
       </section>
 
-      <!-- PROFILE -->
+      <!-- PROFILE: student tengok dan kemaskini maklumat diri (Modul 1, Rayzell) -->
       <section v-else-if="view==='profile' && user" class="panel">
         <div class="section-header">
           <div>
@@ -307,7 +307,7 @@
         </form>
       </section>
 
-      <!-- COMPANIES -->
+      <!-- COMPANIES: senarai syarikat dan search (Modul 3, Rayzell) -->
       <section v-else-if="view==='companies' && user" class="panel">
         <div class="section-header">
           <div>
@@ -340,7 +340,7 @@
         </div>
       </section>
 
-      <!-- ELIGIBILITY -->
+      <!-- ELIGIBILITY: student tick course dan isi credit hour, perlu sampai minimum baru boleh proceed (Modul 2, Rayzell) -->
       <section v-else-if="view==='eligibility' && user" class="panel">
         <div class="section-header">
           <div>
@@ -415,7 +415,7 @@
         </template>
       </section>
 
-      <!-- PLACEMENT -->
+      <!-- PLACEMENT: pilih syarikat, tarikh latihan dan submit placement (Modul 4, Rayzell) -->
       <section v-else-if="view==='placement' && user" class="panel">
         <div class="section-header">
           <div>
@@ -490,7 +490,7 @@
         </template>
       </section>
 
-      <!-- LOGBOOK (Module 6) -->
+      <!-- LOGBOOK: student tulis logbook mingguan (Modul 6, Emmanuel Andreas William) -->
       <section v-else-if="view==='logbook' && user" class="panel">
         <div class="section-header">
           <div>
@@ -550,7 +550,7 @@
         </article>
       </section>
 
-      <!-- DOCUMENT MANAGEMENT -->
+      <!-- DOCUMENT MANAGEMENT: upload, filter dan padam dokumen PDF (Modul 5, Rachel Iva Mojilli) -->
       <section v-else-if="view==='documents' && user" class="panel">
         <div class="section-header">
           <div>
@@ -613,8 +613,8 @@
         <p v-else class="state">No documents found.</p>
       </section>
 
-      
-      <!-- MODULE 7: MY STUDENTS -->
+
+      <!-- MODUL 7: senarai student untuk academic supervisor (Grace Ho Li Jing) -->
       <section v-else-if="view==='review_students' && user" class="panel">
         <h2>My Students</h2>
         <p v-if="loadingReview" class="state loading">Loading...</p>
@@ -626,7 +626,7 @@
         </article>
       </section>
 
-      <!-- MODULE 7: STUDENT DETAILS -->
+      <!-- MODUL 7: maklumat penuh seorang student, semak logbook dan bagi komen (Grace Ho Li Jing) -->
       <section v-else-if="view==='review_detail' && user" class="panel">
         <button type="button" class="btn btn-ghost btn-sm" @click="go('review_students')">&larr; Back to My Students</button>
         <p v-if="loadingDetail" class="state loading">Loading...</p>
@@ -734,7 +734,7 @@
         </template>
       </section>
 
-      <!-- COORDINATOR: PLACEMENTS -->
+      <!-- COORDINATOR: senarai placement semua student untuk diluluskan -->
       <section v-else-if="view==='placements' && user" class="panel">
         <h2>Student Placements</h2>
         <p v-if="loadingAll" class="state loading">Loading...</p>
@@ -759,7 +759,7 @@
         </article>
       </section>
 
-      <!-- MODULE 7: STUDENT FEEDBACK -->
+      <!-- MODUL 7: student baca komen daripada supervisor (Grace Ho Li Jing) -->
       <section v-else-if="view==='feedback' && user" class="panel">
         <h2>Supervisor Feedback</h2>
         <p v-if="loadingFeedback" class="state loading">Loading...</p>
@@ -778,6 +778,7 @@
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
   </button>
 
+  <!-- Butang naik ke atas dan footer -->
   <footer class="app-footer">
     <p>MyIntern &bull; KK34703 Web Engineering &bull; Semester 1 2026/2027</p>
   </footer>
